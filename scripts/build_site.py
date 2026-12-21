@@ -144,7 +144,12 @@ def hall_of(cfg, league, hist, seasons, names):
         for r in rows:
             team_names[r["team_id"]] = r["team"]
 
-    def who(tid):
+    former = cfg.get("former_managers") or []
+
+    def who(tid, season=None):
+        for f in former:
+            if int(f["team_id"]) == int(tid) and season is not None and f["from"] <= season <= f["to"]:
+                return f["name"]
         if tid in names:
             return names[tid]
         if str(tid) in alumni:
@@ -167,11 +172,43 @@ def hall_of(cfg, league, hist, seasons, names):
     fame, shame = {}, {}
     for c in cats:
         sub = [r for r in recs if c["pick"](r[0])]
-        fmt = lambda r: dict(season=r[0], week=r[1], mgr=who(r[2]), score=round(r[3], 2))
+        fmt = lambda r: dict(season=r[0], week=r[1], mgr=who(r[2], r[0]), score=round(r[3], 2))
         fame[c["key"]] = [fmt(r) for r in sorted(sub, key=lambda r: (-r[3], r[0], r[1]))[:5]]
         shame[c["key"]] = [fmt(r) for r in sorted(sub, key=lambda r: (r[3], r[0], r[1]))[:5]]
     return dict(ready=bool(hist), eras=[{"key": c["key"], "name": c["name"]} for c in cats],
                 fame=fame, shame=shame, seasons=len(hist or {}) + 1, scores=recs, who=who, era_key=lambda y: era_of(y, eras))
+
+
+def alltime(cfg, hall, seasons):
+    """Champions list, title counts and all-time regular-season records by manager."""
+    first = int(cfg.get("first_season", 2010))
+    champs = {int(y): n for y, n in (cfg.get("champions") or {}).items() if int(y) >= first}
+    who = hall["who"]
+    agg = {}
+    for y, rows in sorted((seasons or {}).items()):
+        if int(y) < first:
+            continue
+        for r in rows:
+            m = who(r["team_id"], int(y))
+            a = agg.setdefault(m, dict(mgr=m, seasons=0, w=0, l=0, t=0, pf=0.0, pa=0.0))
+            a["seasons"] += 1; a["w"] += r["wins"]; a["l"] += r["losses"]; a["t"] += r["ties"]
+            a["pf"] += r["pf"]; a["pa"] += r["pa"]
+    titles = {}
+    for y, n in sorted(champs.items()):
+        titles.setdefault(n, []).append(y)
+        agg.setdefault(n, dict(mgr=n, seasons=0, w=0, l=0, t=0, pf=0.0, pa=0.0))
+    table = []
+    for a in agg.values():
+        g = a["w"] + a["l"] + a["t"]
+        table.append(dict(mgr=a["mgr"], seasons=a["seasons"], w=a["w"], l=a["l"], t=a["t"],
+                          pct=round((a["w"] + a["t"] / 2) / g, 3) if g else 0.0,
+                          pf=round(a["pf"], 2), pa=round(a["pa"], 2), titles=len(titles.get(a["mgr"], []))))
+    table.sort(key=lambda r: (-r["titles"], -r["pct"], -r["pf"]))
+    through = max((int(y) for y in (seasons or {}) if int(y) >= first), default=None)
+    return dict(ready=bool(champs or table), through=through,
+                champions=[dict(season=y, mgr=n) for y, n in sorted(champs.items(), reverse=True)],
+                titles=sorted([dict(mgr=n, count=len(v), years=v) for n, v in titles.items()], key=lambda r: (-r["count"], r["years"][0])),
+                table=table)
 
 
 WAVE_NAMES = ["Thursday and Sunday's early games", "Sunday's late-afternoon games", "Sunday night", "Monday night"]
@@ -476,7 +513,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     recaps.reverse()
 
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")},
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=alltime(cfg, hall, seasons or {}),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
@@ -502,6 +539,9 @@ def load_inputs(root=ROOT):
     def opt(name):
         pth = root / "data" / name
         return json.loads(pth.read_text()) if pth.exists() else {}
+    champs = opt("champions.json")
+    if champs:
+        cfg["champions"] = champs
     return cfg, league, rules, draft, history, opt("scores_history.json"), opt("seasons.json"), opt("boxscores.json")
 
 
