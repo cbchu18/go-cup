@@ -219,21 +219,41 @@ def alltime(cfg, hall, seasons, hist=None):
     for y, n in sorted(champs.items()):
         titles.setdefault(n, []).append(y)
         agg.setdefault(n, dict(mgr=n, seasons=0, w=0, l=0, t=0, pf=0.0, pa=0.0))
+    sappo = {int(y): n for y, n in (cfg.get("sappo") or {}).items() if int(y) >= first}
+    sap_count = {}
+    for n in sappo.values():
+        sap_count[n] = sap_count.get(n, 0) + 1
+        agg.setdefault(n, dict(mgr=n, seasons=0, w=0, l=0, t=0, pf=0.0, pa=0.0))
     table = []
     for a in agg.values():
         g = a["w"] + a["l"] + a["t"]
         table.append(dict(mgr=a["mgr"], seasons=a["seasons"], w=a["w"], l=a["l"], t=a["t"],
                           pct=round((a["w"] + a["t"] / 2) / g, 3) if g else 0.0,
-                          pf=round(a["pf"], 2), pa=round(a["pa"], 2), titles=len(titles.get(a["mgr"], [])),
+                          pf=round(a["pf"], 2), pa=round(a["pa"], 2), titles=len(titles.get(a["mgr"], [])), sappo=sap_count.get(a["mgr"], 0),
                           pow=po.get(a["mgr"], dict(w=0, l=0))["w"], pol=po.get(a["mgr"], dict(w=0, l=0))["l"],
                           finals=sum(1 for f in finals.values() if f["champ"] == a["mgr"] or f["runner"] == a["mgr"])))
     table.sort(key=lambda r: (-r["titles"], -r["pct"], -r["pf"]))
     through = max((int(y) for y in (seasons or {}) if int(y) >= first), default=None)
-    return dict(ready=bool(champs or table), through=through,
+    return dict(ready=bool(champs or table or sappo), through=through,
                 hasPlayoffs=bool(po),
+                sappo=[dict(season=y, mgr=n) for y, n in sorted(sappo.items(), reverse=True)],
+                sappoCounts=sorted([dict(mgr=n, count=c, years=sorted(y for y, m in sappo.items() if m == n)) for n, c in sap_count.items()], key=lambda r: (-r["count"], r["years"][0])),
                 champions=[dict(season=y, mgr=n, runner=(finals.get(y) or {}).get("runner", "")) for y, n in sorted(champs.items(), reverse=True)],
                 titles=sorted([dict(mgr=n, count=len(v), years=v) for n, v in titles.items()], key=lambda r: (-r["count"], r["years"][0])),
                 table=table)
+
+
+def places_from_games(league, names):
+    """[champion, runner-up, third] from the flagged final games, once both are final; else None."""
+    def last(flag):
+        g = [x for x in league["games"] if x["final"] and x.get("flag") == flag]
+        return g[-1] if g else None
+    c, t = last("c"), last("t")
+    if not c or not t:
+        return None
+    win, lose = (c["home"], c["away"]) if c["home_score"] >= c["away_score"] else (c["away"], c["home"])
+    third = t["home"] if t["home_score"] >= t["away_score"] else t["away"]
+    return [names[win], names[lose], names[third]]
 
 
 WAVE_NAMES = ["Thursday and Sunday's early games", "Sunday's late-afternoon games", "Sunday night", "Monday night"]
@@ -449,7 +469,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     # ---- money
     top_seed = next(m for m, r in rank_of.items() if r == 1)
     place_pool = cfg["base_pool"] + pool
-    final = cfg.get("final_places")
+    final = cfg.get("final_places") or places_from_games(league, names)
     money = {}
     for m in names.values():
         wh = highs.count(m) * pay["weekly_high"]
@@ -541,7 +561,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=alltime(cfg, hall, seasons or {}, hist or {}),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
-        meta=dict(firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
+        meta=dict(placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     return data, history
 
@@ -567,6 +587,9 @@ def load_inputs(root=ROOT):
     champs = opt("champions.json")
     if champs:
         cfg["champions"] = champs
+    sappo = opt("sappo.json")
+    if sappo:
+        cfg["sappo"] = sappo
     return cfg, league, rules, draft, history, opt("scores_history.json"), opt("seasons.json"), opt("boxscores.json")
 
 
