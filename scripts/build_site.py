@@ -160,7 +160,8 @@ def hall_of(cfg, league, hist, seasons, names):
         if g["final"]:
             recs += [(league["season"], g["week"], g["home"], g["home_score"]),
                      (league["season"], g["week"], g["away"], g["away_score"])]
-    recs = [r for r in recs if r[3] > 0]
+    first = int(cfg.get("first_season", 2010))
+    recs = [r for r in recs if r[3] > 0 and r[0] >= first]
     cats = [{"key": "all", "name": "All time", "pick": lambda y: True}] + [
         {"key": e["key"], "name": e["name"], "pick": (lambda e: lambda y: e["from"] <= y <= e["to"])(e)} for e in eras]
     fame, shame = {}, {}
