@@ -86,6 +86,32 @@ nav.tabs .sh{display:none}
 .hm-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .hm-btns button{font:600 15px var(--body);background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
 .hm-btns button.hot{background:var(--accent);border-color:var(--accent);color:#fff}
+.kp-note{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.kp-top{display:grid;gap:8px;margin:0 0 6px}
+.kp-r{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.kp-r:first-child{border-top:0}
+.kp-r .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:700 13px var(--body);display:grid;place-items:center;margin-top:2px}
+.kp-r .who{font-weight:700}
+.kp-r .who small{font-weight:600;color:var(--muted);margin-left:6px}
+.kp-r .px{font:700 18px var(--display);text-align:right}
+.kp-r .px small{display:block;font:600 12px var(--body);color:var(--muted)}
+.kp-r .why{grid-column:2 / 4;font-size:14px;color:var(--muted)}
+.kp-fl{color:var(--down,#b3402f);font-size:13px;font-weight:600}
+.kp-card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:12px;padding:10px 14px}
+.kp-card h3{font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin:2px 0 4px}
+.kp-pick{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.kp-pick select{font:16px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:180px}
+.kp-sum{position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline}
+.kp-sum b{font:700 22px var(--display)}
+.kp-sum.over b.cost{color:var(--down,#b3402f)}
+.kp-row{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.kp-row input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}
+.kp-row.rec .nm::after{content:" \2605";color:var(--gold)}
+.kp-row .nm{font-weight:700}
+.kp-row .nm small{font-weight:600;color:var(--muted);margin-left:6px}
+.kp-row .sub{grid-column:2 / 4;font-size:13px;color:var(--muted)}
+.kp-row .px{font:700 18px var(--display);text-align:right}
+.kp-row .px small{display:block;font:600 12px var(--body);color:var(--muted)}
 :root[data-theme="dark"] .wr-go.alt{color:#1b1b1b}
 :root[data-theme="dark"] .wr-hero{background:#17382a}
 
@@ -331,6 +357,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-scores" role="tabpanel" hidden></section>
   <section class="panel" id="p-transactions" role="tabpanel" hidden></section>
   <section class="panel" id="p-draft" role="tabpanel" hidden></section>
+  <section class="panel" id="p-keepers" role="tabpanel" hidden></section>
   <section class="panel" id="p-awards" role="tabpanel" hidden></section>
   <section class="panel" id="p-history" role="tabpanel" hidden></section>
   <section class="panel" id="p-alltime" role="tabpanel" hidden></section>
@@ -358,7 +385,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["charts","Charts"],["rules","Rules"]];
+var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["keepers","Keepers"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["charts","Charts"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -367,12 +394,13 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "rules": "\uD83D\uDCDC"};
+var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "rules": "\uD83D\uDCDC"};
 var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["home","Home"],["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
   ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"]]],
   ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"]]],
   ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"]]],
-  ["info","\uD83D\uDCCB|League info|Info",[["draft","Draft"],["rules","Rules"]]]];
+  ["info","\uD83D\uDCCB|League info|Info",[["draft","Draft"],["keepers","Keepers"],["rules","Rules"]]]];
+if(!D.keepers||!D.keepers.ready){TABS=TABS.filter(function(t){return t[0]!=="keepers"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="keepers"})})}
 var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
 tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="ic">'+g[1].split("|")[0]+'</span><span class="lg">'+g[1].split("|")[1]+'</span><span class="sh">'+g[1].split("|")[2]+'</span></button>'}).join("");
 var curGroup = "week", lastIn = {};
@@ -721,6 +749,68 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   });
   h += '</div><p class="note">Gold marks each team\u2019s most expensive player. Teams are listed in money-standings order.</p>';
   document.getElementById("p-draft").innerHTML = h;
+})();
+
+/* ---------- KEEPERS ---------- */
+(function(){
+  var K = D.keepers, el = document.getElementById("p-keepers");
+  if(!K || !K.ready){ return }
+  var through = K.through, limit = K.limit, state = {mgr:K.order[0], sel:{}};
+  function n0(x){ return Math.round(x).toLocaleString("en-US") }
+  function why(r){
+    return n0(r.pts)+' points in '+r.gp+' games, '+n0(r.par)+' above a typical '+esc(r.pos)+' starter. Keeper price $'+r.price+'.';
+  }
+  function topList(rows){
+    return rows.map(function(r,i){
+      return '<div class="kp-r"><span class="n">'+(i+1)+'</span><span class="who">'+esc(r.name)+'<small>'+esc(r.pos)+'</small></span><span class="px">$'+r.price+'<small>keeper price</small></span>'+
+        '<span class="why">'+why(r)+(r.flags.length?' <span class="kp-fl">\u26A0 '+esc(r.flags.join("; "))+'</span>':'')+'</span></div>';
+    }).join("");
+  }
+  function preset(m){
+    var s = {}; K.teams[m].players.filter(function(r){return r.rec && r.rec<=limit}).forEach(function(r){ s[r.name] = 1 }); state.sel[m] = s;
+  }
+  K.order.forEach(preset);
+  function planner(){
+    var m = state.mgr, T = K.teams[m], sel = state.sel[m];
+    var cost = 0, n = 0;
+    T.players.forEach(function(r){ if(sel[r.name]){ cost += r.price; n++ } });
+    var left = K.cap-cost;
+    var h = '<div class="kp-sum'+(left<0?' over':'')+'"><span>Keepers <b>'+n+'</b> of '+limit+'</span><span>Keeper cost <b class="cost">$'+cost+'</b></span><span>Left for the auction <b>$'+left+'</b> of $'+K.cap+'</span></div>';
+    h += T.players.map(function(r){
+      var rec = r.rec && r.rec<=3;
+      return '<label class="kp-row'+(rec?' rec':'')+'"><input type="checkbox" data-n="'+esc(r.name)+'"'+(sel[r.name]?' checked':'')+'><span class="nm">'+esc(r.name)+'<small>'+esc(r.pos)+'</small></span>'+
+        '<span class="px">$'+r.price+'<small>was $'+r.value+'</small></span>'+
+        '<span class="sub">'+esc(r.src)+' \u00B7 '+n0(r.pts)+' pts, '+(r.par>=0?'+':'\u2212')+n0(Math.abs(r.par))+' vs typical starter'+(r.flags.length?' \u00B7 <span class="kp-fl">\u26A0 '+esc(r.flags.join("; "))+'</span>':'')+'</span></label>';
+    }).join("");
+    return h;
+  }
+  function draw(){
+    var h = '<p class="lede">Which players would be worth keeping for next season? Based on rosters through Week '+through+'. Just for fun, not advice.</p>';
+    h += '<div class="kp-note"><b>How keeper prices work:</b> a player\u2019s value is the highest of his draft price or any winning waiver bid on him (by any team, any time), with a $1 minimum. His keeper price next season is that value + $'+K.bonus+', counted against the $'+K.cap+' draft cap. League rule: up to '+limit+' keepers.</div>';
+    h += '<h2 class="sec">Best keeper values in the league</h2><div class="kp-card"><div class="kp-top">'+K.board.slice(0,10).map(function(r,i){
+      return '<div class="kp-r"><span class="n">'+(i+1)+'</span><span class="who">'+esc(r.name)+'<small>'+esc(r.pos)+' \u00B7 '+esc(r.mgr)+'</small></span><span class="px">$'+r.price+'<small>keeper price</small></span><span class="why">'+why(r)+(r.flags.length?' <span class="kp-fl">\u26A0 '+esc(r.flags.join("; "))+'</span>':'')+'</span></div>';
+    }).join("")+'</div></div>';
+    h += '<h2 class="sec">Top 3 keepers for every team</h2><div class="grid2">'+K.order.map(function(m){
+      var tp = K.teams[m].players.filter(function(r){return r.rec});
+      return '<div class="kp-card"><h3>'+esc(m)+'</h3>'+(tp.length?topList(tp):'<p class="lede" style="margin:6px 0">No clear bargains on this roster.</p>')+'</div>';
+    }).join("")+'</div>';
+    h += '<h2 class="sec">Plan your keepers</h2><div class="kp-pick"><select id="kp-sel" aria-label="Team">'+K.order.map(function(m){return '<option'+(m===state.mgr?' selected':'')+'>'+esc(m)+'</option>'}).join("")+'</select><button type="button" class="linkbtn" id="kp-reset">Reset to the top picks</button></div><div id="kp-plan" class="kp-card">'+planner()+'</div>';
+    h += '<details class="money" style="margin-top:14px"><summary>How the suggestions are picked</summary><div style="padding:0 14px 12px;font-size:14px">'+
+      '<p>Each player\u2019s points this season are compared with a typical starter at his position (the best player just outside a normal lineup: QB '+K.repl.QB+', RB '+K.repl.RB+', WR '+K.repl.WR+', TE '+K.repl.TE+', K '+K.repl.K+', D/ST '+K.repl["D/ST"]+' points per game). That gap is his <b>points above replacement</b>.</p>'+
+      '<p>Every dollar spent at this year\u2019s draft bought about '+K.rate+' of those points. A player\u2019s <b>surplus</b> is his points above replacement minus what his keeper price would normally buy. The three best surpluses on each roster are the suggestions (stars at a fair price count too, and players with fewer than 6 games are skipped).</p>'+
+      '<p>Injury labels are what Fleaflicker shows today, so check the news before the keeper deadline.</p></div></details>';
+    el.innerHTML = h;
+    var s = document.getElementById("kp-sel");
+    s.onchange = function(){ state.mgr = s.value; document.getElementById("kp-plan").innerHTML = planner() };
+    document.getElementById("kp-reset").onclick = function(){ preset(state.mgr); document.getElementById("kp-plan").innerHTML = planner() };
+    document.getElementById("kp-plan").onchange = function(e){
+      var c = e.target; if(!c || c.type!=="checkbox") return;
+      var sel = state.sel[state.mgr], nm = c.getAttribute("data-n");
+      if(c.checked){ if(Object.keys(sel).length>=limit){ c.checked = false; return } sel[nm] = 1 } else delete sel[nm];
+      document.getElementById("kp-plan").innerHTML = planner();
+    };
+  }
+  draw();
 })();
 
 /* ---------- AWARDS ---------- */
