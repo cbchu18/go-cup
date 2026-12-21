@@ -227,6 +227,14 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 <footer id="foot"></footer>
 
 <script>
+window.addEventListener("error",function(e){
+  var d=document.createElement("pre");
+  d.style.cssText="white-space:pre-wrap;margin:16px;padding:12px;border:1px solid #c55;color:#fbb;background:#2a1515;font:13px monospace";
+  d.textContent="Page error (send this to Claude): "+e.message+" ["+(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno+"]";
+  (document.body||document.documentElement).appendChild(d);
+});
+</script>
+<script>
 /*__DATA__*/
 </script>
 <script>
@@ -355,7 +363,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   if(!R.length){ el.innerHTML = '<p class="lede">The recap appears after the first week is final.</p>'; return; }
   function draw(i){
     var r = R[i];
-    var h = '<p class="lede">A quick read on each week, written automatically from the final scores. Matchup cards also use each team's lineup, so they can say when the lead changed hands. They don't know individual plays.</p>'+
+    var h = '<p class="lede">A quick read on each week, written automatically from the final scores. Matchup cards also use each team\u2019s lineup, so they can say when the lead changed hands. They don\u2019t know individual plays.</p>'+
       '<div class="rc-pick"><label for="rc-w">Week<select id="rc-w">'+R.map(function(x,j){return '<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(x.label)+'</option>'}).join("")+'</select></label></div>'+
       '<div class="rc-head">'+esc(r.headline)+'</div><ul class="rc-list">'+r.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join("")+'</ul>';
     if(r.featured && r.featured.length){
