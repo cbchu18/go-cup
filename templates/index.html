@@ -318,7 +318,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       '<div class="tot"><span>Projected total</span><span class="num">'+money(t.payout)+'</span></div>'+
     '</div></details>';
   });
-  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.'+(THROUGH>=D.meta.regularWeeks?' The playoffs are on, so those place payouts are only a placeholder until the commissioner sets the final top three.':'')+'</p>';
+  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.'+(THROUGH>=D.meta.regularWeeks&&!D.meta.placesFinal?' The playoffs are on, so those place payouts are only a placeholder until the championship and third-place games are final.':'')+'</p>';
 
   var s = D.side;
   h += '<h2 class="sec">Side bets</h2><div class="cards">'+
@@ -548,10 +548,14 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     h += '<h2 class="sec">Champions by year</h2><div class="hl">'+A.champions.map(function(c){
       return '<div class="it"><b></b><span>'+esc(c.mgr)+(c.runner?'<small>beat '+esc(c.runner)+' in the final</small>':'')+'</span><b class="num" style="font-size:16px;color:var(--ink)">'+c.season+'</b></div>'}).join("")+'</div>';
   }
+  if(A.sappo && A.sappo.length){
+    h += '<h2 class="sec">Sappo Wall of Shame</h2><div class="hl">'+A.sappoCounts.map(function(t,i){
+      return '<div class="it"><b>'+(i+1)+'</b><span>'+esc(t.mgr)+'<small>'+t.years.join(", ")+'</small></span><b class="num" style="font-size:18px;color:var(--ink)">'+t.count+'</b></div>'}).join("")+'</div>';
+  }
   if(A.table.length){
-    h += '<h2 class="sec">All-time regular-season records</h2><div class="scroll"><table><thead><tr><th>Manager</th><th>Titles</th><th>Seasons</th><th>W-L-T</th><th>Win %</th><th>PF</th><th>PA</th>'+(A.hasPlayoffs?'<th>Finals</th><th>Playoffs</th>':'')+'</tr></thead><tbody>'+
+    h += '<h2 class="sec">All-time regular-season records</h2><div class="scroll"><table><thead><tr><th>Manager</th><th>Titles</th><th>Sappos</th><th>Seasons</th><th>W-L-T</th><th>Win %</th><th>PF</th><th>PA</th>'+(A.hasPlayoffs?'<th>Finals</th><th>Playoffs</th>':'')+'</tr></thead><tbody>'+
       A.table.map(function(r){
-        return '<tr><td>'+esc(r.mgr)+'</td><td class="num">'+r.titles+'</td><td class="num">'+r.seasons+'</td><td class="num">'+r.w+'-'+r.l+(r.t?'-'+r.t:'')+'</td><td class="num">'+(r.pct*100).toFixed(1)+'</td><td class="num">'+r.pf.toFixed(1)+'</td><td class="num">'+r.pa.toFixed(1)+'</td>'+(A.hasPlayoffs?'<td class="num">'+r.finals+'</td><td class="num">'+r.pow+'-'+r.pol+'</td>':'')+'</tr>'}).join("")+'</tbody></table></div>';
+        return '<tr><td>'+esc(r.mgr)+'</td><td class="num">'+r.titles+'</td><td class="num">'+r.sappo+'</td><td class="num">'+r.seasons+'</td><td class="num">'+r.w+'-'+r.l+(r.t?'-'+r.t:'')+'</td><td class="num">'+(r.pct*100).toFixed(1)+'</td><td class="num">'+r.pf.toFixed(1)+'</td><td class="num">'+r.pa.toFixed(1)+'</td>'+(A.hasPlayoffs?'<td class="num">'+r.finals+'</td><td class="num">'+r.pow+'-'+r.pol+'</td>':'')+'</tr>'}).join("")+'</tbody></table></div>';
   }
   el.innerHTML = h;
 })();
