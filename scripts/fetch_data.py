@@ -44,17 +44,25 @@ def fetch_all(cfg, fetch=get):
         raise SystemExit("config.json has no manager name for team(s): " +
                          ", ".join("%s (id %s, owner %s)" % (m["name"], m["team_id"], m["owner"]) for m in missing))
 
-    # week boundaries and the current week come from any scoreboard response
+    # week boundaries and the current week come from the scoreboard responses
     first = fetch("FetchLeagueScoreboard", season=season, **base)
     periods = normalize.periods(first)
-    current = next((p["week"] for p in periods if p["now"]), periods[-1]["week"])
+    real = {p["week"]: p["start"] for p in periods if p["start"] is not None}
+    now = next((p["week"] for p in periods if p["now"]), None)
+    current = now or int(first["schedulePeriod"]["ordinal"])      # the default scoreboard is the current week
     games = []
     for p in periods:
         if p["week"] > current:
             break
         raw = first if first["schedulePeriod"]["ordinal"] == p["week"] else \
             fetch("FetchLeagueScoreboard", season=season, scoring_period=p["week"], **base)
+        for q in normalize.periods(raw):                          # any response may carry the real start times
+            if q["start"] is not None:
+                real.setdefault(q["week"], q["start"])
         games += normalize.scoreboard(raw)
+    for p in periods:
+        p["start"] = real.get(p["week"])
+    periods = normalize.fill_starts(periods)
 
     # transactions: newest first, 30 per page; stop at the start of this season
     since = int(datetime.fromisoformat(cfg["transactions_since"]).replace(tzinfo=timezone.utc).timestamp() * 1000)

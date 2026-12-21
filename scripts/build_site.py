@@ -350,6 +350,74 @@ def brackets(cfg, hall, seasons, hist, league):
     return out
 
 
+def h2h_data(cfg, hall, hist, league):
+    """Every game since the first season as [season, week, home_idx, away_idx, home_score, away_score, flag]."""
+    first = int(cfg.get("first_season", 2010))
+    who = hall["who"]
+    names, idx = [], {}
+
+    def ix(n):
+        if n not in idx:
+            idx[n] = len(names)
+            names.append(n)
+        return idx[n]
+    games = []
+    for y, weeks in (hist or {}).items():
+        if int(y) < first:
+            continue
+        for w, gl in weeks.items():
+            for g in gl:
+                h, a, hs, as_ = g[:4]
+                if hs == 0 and as_ == 0:
+                    continue
+                games.append([int(y), int(w), ix(who(h, int(y))), ix(who(a, int(y))), hs, as_, g[4] if len(g) > 4 else ""])
+    for g in league["games"]:
+        if g["final"] and (g["home_score"] or g["away_score"]):
+            y = int(league["season"])
+            games.append([y, g["week"], ix(who(g["home"], y)), ix(who(g["away"], y)), g["home_score"], g["away_score"], g.get("flag", "")])
+    games.sort(key=lambda r: (r[0], r[1]))
+    return dict(names=names, games=games)
+
+
+def charts_data(league, cfg, names, boxes):
+    """Season series for the Charts tab: rank and record by week, weekly scores, lineup efficiency."""
+    reg = cfg["regular_season_weeks"]
+    finals = [g for g in league["games"] if g["final"]]
+    weeks = sorted({g["week"] for g in finals})
+    mgrs = list(names.values())
+    score = {m: {} for m in mgrs}
+    for g in finals:
+        score[names[g["home"]]][g["week"]] = g["home_score"]
+        score[names[g["away"]]][g["week"]] = g["away_score"]
+    cum = {m: [0.0, 0, 0.0, 0] for m in mgrs}       # wins, losses, points, ties
+    rank, rec = {m: [] for m in mgrs}, {m: [] for m in mgrs}
+    for w in [x for x in weeks if x <= reg]:
+        for g in [x for x in finals if x["week"] == w]:
+            for me, mine, theirs in ((g["home"], g["home_score"], g["away_score"]), (g["away"], g["away_score"], g["home_score"])):
+                c = cum[names[me]]
+                c[2] += mine
+                if mine > theirs: c[0] += 1
+                elif mine < theirs: c[1] += 1
+                else: c[3] += 1
+        order = sorted(mgrs, key=lambda m: (-(cum[m][0] + cum[m][3] / 2.0), -cum[m][2]))
+        for i, m in enumerate(order):
+            rank[m].append(i + 1)
+            rec[m].append("%d-%d" % (cum[m][0], cum[m][1]) + ("-%d" % cum[m][3] if cum[m][3] else ""))
+    reg_weeks = [x for x in weeks if x <= reg]
+    final_order = sorted(mgrs, key=lambda m: rank[m][-1] if rank[m] else 99)
+    eff = {m: [0.0, 0.0, 0] for m in mgrs}
+    inv = {v: k for k, v in names.items()}
+    for b in (boxes or {}).values():
+        for tid, t in b["teams"].items():
+            m = names.get(int(tid))
+            if m and t.get("optimum"):
+                eff[m][0] += t["total"]; eff[m][1] += t["optimum"]; eff[m][2] += 1
+    return dict(weeks=weeks, regWeeks=reg_weeks, mgrs=final_order,
+                rank=[rank[m] for m in final_order], rec=[rec[m] for m in final_order],
+                score=[[score[m].get(w) for w in weeks] for m in final_order],
+                eff=[dict(mgr=m, actual=round(eff[m][0], 1), best=round(eff[m][1], 1), n=eff[m][2]) for m in final_order if eff[m][2]])
+
+
 WAVE_NAMES = ["Thursday and Sunday's early games", "Sunday's late-afternoon games", "Sunday night", "Monday night"]
 
 
@@ -535,10 +603,13 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     # ---- transactions (adds only cost money)
     starts_sorted = starts
     tx_rows = []
+    claims = [t for t in league["transactions"] if t["kind"] == "CLAIM"]
+    bids_known = any(t.get("bid") for t in claims)       # Fleaflicker leaves a bid out when it is $0
     for t in sorted(league["transactions"], key=lambda t: t["t"]):
         if t["kind"] in ("ADD", "CLAIM"):
+            bid = (t.get("bid") or 0) if (bids_known and t["kind"] == "CLAIM") else None
             tx_rows.append([names[t["team"]], "Waiver" if t["kind"] == "CLAIM" else "Free Agent",
-                            week_of(t["t"], starts_sorted), t["player"]])
+                            week_of(t["t"], starts_sorted), t["player"], t.get("pos", ""), bid, t["t"]])
     tx_count = {m: 0 for m in names.values()}
     for r in tx_rows:
         tx_count[r[0]] += 1
@@ -654,10 +725,10 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     recaps.reverse()
 
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
-        meta=dict(placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
+        meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     return data, history
 

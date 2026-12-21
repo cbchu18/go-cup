@@ -29,11 +29,7 @@ def standings(raw):
 
 
 def periods(raw):
-    """Week number -> start time (ms) from a scoreboard response.
-
-    Fleaflicker sometimes omits startEpochMilli for a week; fill the gap from
-    the neighbouring weeks (0 for the first, else previous start + 7 days).
-    """
+    """Week number -> start time (ms) from a scoreboard response; start is None when Fleaflicker omits it."""
     out = []
     for p in raw.get("eligibleSchedulePeriods", []):
         start = p.get("startEpochMilli")
@@ -41,10 +37,23 @@ def periods(raw):
                     "start": int(start) if start not in (None, "") else None,
                     "now": bool(p.get("isNow"))})
     out.sort(key=lambda r: r["week"])
-    for i, r in enumerate(out):
-        if r["start"] is None:
-            r["start"] = 0 if i == 0 else out[i - 1]["start"] + 7 * 24 * 3600 * 1000
     return out
+
+
+WEEK_MS = 7 * 24 * 3600 * 1000
+
+
+def fill_starts(plist):
+    """Fill missing week starts from the nearest known week (whole weeks apart). All unknown -> 0."""
+    known = {p["week"]: p["start"] for p in plist if p["start"] is not None}
+    for p in plist:
+        if p["start"] is None:
+            if known:
+                w0 = min(known, key=lambda w: abs(w - p["week"]))
+                p["start"] = known[w0] + (p["week"] - w0) * WEEK_MS
+            else:
+                p["start"] = 0
+    return plist
 
 
 def scoreboard(raw):
@@ -71,7 +80,8 @@ def transactions(raw):
         player = ((tr.get("player") or {}).get("proPlayer")) or {}
         kind = {"": "ADD", "TRANSACTION_CLAIM": "CLAIM",
                 "TRANSACTION_DROP": "DROP"}.get(tr.get("type", ""), tr.get("type", "OTHER"))
-        out.append({"t": int(it["timeEpochMilli"]), "kind": kind,
+        bid = tr.get("bidAmount", tr.get("bid_amount"))
+        out.append({"t": int(it["timeEpochMilli"]), "kind": kind, "bid": int(bid) if bid not in (None, "") else None,
                     "team": (tr.get("team") or {}).get("id"),
                     "player": player.get("nameFull", ""), "pos": player.get("position", ""),
                     "nfl": player.get("proTeamAbbreviation", "")})
