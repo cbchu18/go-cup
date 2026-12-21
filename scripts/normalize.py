@@ -43,11 +43,24 @@ def periods(raw):
 WEEK_MS = 7 * 24 * 3600 * 1000
 
 
-def fill_starts(plist):
-    """Fill missing week starts from the nearest known week (whole weeks apart). All unknown -> 0."""
-    known = {p["week"]: p["start"] for p in plist if p["start"] is not None}
+def season_week1(season):
+    """Fallback start of week 1: the Tuesday after Labor Day, 10:00 UTC (matches Fleaflicker's real values)."""
+    import datetime as dt
+    d = dt.date(int(season), 9, 1)
+    while d.weekday() != 0:                       # first Monday of September = Labor Day
+        d += dt.timedelta(days=1)
+    d += dt.timedelta(days=1)
+    return int(dt.datetime(d.year, d.month, d.day, 10, tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
+def fill_starts(plist, season=None):
+    """Fill missing week starts from the nearest known week (whole weeks apart);
+    with none known, count from the NFL calendar for the season."""
+    known = {p["week"]: p["start"] for p in plist if p["start"] is not None and p["start"] > 10 ** 12}
+    if not known and season:
+        known = {1: season_week1(season)}
     for p in plist:
-        if p["start"] is None:
+        if p["start"] is None or p["start"] <= 10 ** 12:
             if known:
                 w0 = min(known, key=lambda w: abs(w - p["week"]))
                 p["start"] = known[w0] + (p["week"] - w0) * WEEK_MS

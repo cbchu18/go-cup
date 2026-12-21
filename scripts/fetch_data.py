@@ -62,7 +62,7 @@ def fetch_all(cfg, fetch=get):
         games += normalize.scoreboard(raw)
     for p in periods:
         p["start"] = real.get(p["week"])
-    periods = normalize.fill_starts(periods)
+    periods = normalize.fill_starts(periods, season)
 
     # transactions: newest first, 30 per page; stop at the start of this season
     since = int(datetime.fromisoformat(cfg["transactions_since"]).replace(tzinfo=timezone.utc).timestamp() * 1000)

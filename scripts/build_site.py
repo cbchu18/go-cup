@@ -6,6 +6,7 @@ Inputs : config.json, data/league.json (from fetch_data.py), data/draft.csv,
 Outputs: site/index.html, data/history.json (updated)
 """
 import bisect, csv, json, sys
+import normalize
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -563,7 +564,7 @@ def featured(w, rows, sc, state, names, hall_ctx, season, box_for=None):
 def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, boxes=None):
     names = {int(k): v for k, v in cfg["teams"].items()}
     pay = cfg["payouts"]
-    starts = [p["start"] for p in sorted(league["periods"], key=lambda p: p["week"])]
+    starts = [p["start"] for p in normalize.fill_starts(sorted(league["periods"], key=lambda p: p["week"]), cfg.get("season", 2026))]
 
     # ---- completed weeks and scores
     by_week = {}
