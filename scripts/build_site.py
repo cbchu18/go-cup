@@ -18,6 +18,112 @@ def week_of(t, starts):
     return max(1, bisect.bisect_right(starts, t))
 
 
+def _norm(vals):
+    lo, hi = min(vals.values()), max(vals.values())
+    return {k: (0.5 if hi == lo else (v - lo) / (hi - lo)) for k, v in vals.items()}
+
+
+def power_table(k, weeks, by_week, names, reg):
+    """Power rankings using the first k completed weeks, or None if too early.
+
+    Score = 35% all-play record (win % if you played every team every week)
+          + 25% average of the last 3 weeks + 20% points per game + 20% win %.
+    """
+    wk = weeks[:k]
+    reg_weeks = [w for w in wk if w <= reg]
+    if not reg_weeks:
+        return None
+    mgr = list(names.values())
+    wins = {m: 0.0 for m in mgr}; games = {m: 0 for m in mgr}
+    ap_w = {m: 0 for m in mgr}; ap_g = {m: 0 for m in mgr}
+    pf = {m: 0.0 for m in mgr}
+    for w in reg_weeks:
+        sc = {}
+        for g in by_week[w]:
+            h, a = names[g["home"]], names[g["away"]]
+            sc[h], sc[a] = g["home_score"], g["away_score"]
+            games[h] += 1; games[a] += 1
+            pf[h] += g["home_score"]; pf[a] += g["away_score"]
+            if g["home_score"] > g["away_score"]: wins[h] += 1
+            elif g["home_score"] < g["away_score"]: wins[a] += 1
+            else: wins[h] += .5; wins[a] += .5
+        for m, v in sc.items():
+            ap_g[m] += len(sc) - 1
+            ap_w[m] += sum(1 for o, x in sc.items() if o != m and x < v) + .5 * sum(1 for o, x in sc.items() if o != m and x == v)
+    form = {}
+    for m in mgr:
+        recent = []
+        for w in wk[-3:]:
+            for g in by_week[w]:
+                if names[g["home"]] == m: recent.append(g["home_score"])
+                if names[g["away"]] == m: recent.append(g["away_score"])
+        form[m] = sum(recent) / len(recent) if recent else 0.0
+    ap = {m: ap_w[m] / ap_g[m] if ap_g[m] else 0.0 for m in mgr}
+    wp = {m: wins[m] / games[m] if games[m] else 0.0 for m in mgr}
+    ppg = {m: pf[m] / games[m] if games[m] else 0.0 for m in mgr}
+    n_ap, n_form, n_ppg, n_wp = _norm(ap), _norm(form), _norm(ppg), _norm(wp)
+    score = {m: 100 * (.35 * n_ap[m] + .25 * n_form[m] + .20 * n_ppg[m] + .20 * n_wp[m]) for m in mgr}
+    order = sorted(mgr, key=lambda m: (-score[m], -ap[m], -ppg[m]))
+    out = {}
+    for i, m in enumerate(order):
+        out[m] = dict(rank=i + 1, score=round(score[m], 1), allplay="%d-%d" % (round(ap_w[m]), ap_g[m] - round(ap_w[m])),
+                      ap_pct=round(ap[m], 3), form=round(form[m], 2), ppg=round(ppg[m], 2),
+                      luck=round(wins[m] - ap[m] * games[m], 1), wins=wins[m], games=games[m])
+    return out
+
+
+def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay):
+    games = by_week[w]
+    sc = {}
+    rows = []
+    for g in games:
+        h, a = names[g["home"]], names[g["away"]]
+        sc[h], sc[a] = g["home_score"], g["away_score"]
+        win, lose = (h, a) if g["home_score"] >= g["away_score"] else (a, h)
+        rows.append(dict(home=h, away=a, hs=g["home_score"], as_=g["away_score"],
+                         winner=win, loser=lose, ws=sc[win], ls=sc[lose], margin=round(abs(g["home_score"] - g["away_score"]), 2)))
+    playoff = w > cfg["regular_season_weeks"]
+    top = max(sc, key=lambda m: sc[m]); bot = min(sc, key=lambda m: sc[m])
+    blow = max(rows, key=lambda r: r["margin"]); close = min(rows, key=lambda r: r["margin"])
+    f = lambda m: m
+    bullets = []
+    bullets.append("%s led the league with %.2f points%s." % (top, sc[top], " and collects the $%d weekly high" % weekly_high_pay))
+    bullets.append("%s ran away from %s, winning by %.2f." % (blow["winner"], blow["loser"], blow["margin"]) if blow["margin"] >= 25
+                   else "The biggest margin was only %.2f, %s over %s." % (blow["margin"], blow["winner"], blow["loser"]))
+    if close["margin"] < 10:
+        bullets.append("Closest finish: %s edged %s by %.2f." % (close["winner"], close["loser"], close["margin"]))
+    else:
+        bullets.append("Nothing was close. The tightest game was %s over %s by %.2f." % (close["winner"], close["loser"], close["margin"]))
+    low_line = "%s had the lowest score at %.2f." % (bot, sc[bot])
+    if not playoff:
+        low_line += " That counts toward the season-low side bet."
+    bullets.append(low_line)
+    unlucky = max((r for r in rows), key=lambda r: sc[r["loser"]])
+    beaten = sum(1 for m, v in sc.items() if m != unlucky["loser"] and v < sc[unlucky["loser"]])
+    if beaten >= 6:
+        bullets.append("Hard luck: %s scored %.2f, better than %d other teams, and still lost to %s." % (
+            unlucky["loser"], sc[unlucky["loser"]], beaten, unlucky["winner"]))
+    lucky = min((r for r in rows), key=lambda r: sc[r["winner"]])
+    above = sum(1 for m, v in sc.items() if m != lucky["winner"] and v > sc[lucky["winner"]])
+    if above >= 5:
+        bullets.append("Lucky win: %s scored only %.2f, behind %d other teams, but still beat %s." % (
+            lucky["winner"], sc[lucky["winner"]], above, lucky["loser"]))
+    if power_now and power_prev:
+        moves = sorted(((power_prev[m]["rank"] - power_now[m]["rank"], m) for m in power_now), reverse=True)
+        up, down = moves[0], moves[-1]
+        parts = []
+        if up[0] >= 2: parts.append("%s climbed %d spots to #%d" % (up[1], up[0], power_now[up[1]]["rank"]))
+        if down[0] <= -2: parts.append("%s slid %d spots to #%d" % (down[1], -down[0], power_now[down[1]]["rank"]))
+        if parts: bullets.append("Power rankings: " + " and ".join(parts) + ".")
+    if playoff:
+        bullets.append("Playoff week: all teams are eligible for the weekly high score.")
+    bullets = [b.replace("..", ".") for b in bullets]
+    head = "%s: %.2f points tops the week" % (top, sc[top])
+    return dict(week=w, label=("Playoffs, week %d" if playoff else "Week %d") % w, playoff=playoff,
+                headline=head, bullets=bullets, games=sorted(rows, key=lambda r: -r["margin"]),
+                teams=len(sc), partial=len(sc) < len(names))
+
+
 def compute(league, cfg, rules, draft_rows, history):
     names = {int(k): v for k, v in cfg["teams"].items()}
     pay = cfg["payouts"]
@@ -134,11 +240,30 @@ def compute(league, cfg, rules, draft_rows, history):
         spent = sum(p["price"] for p in pl)
         draft.append(dict(mgr=m, players=pl, spent=spent, unused=200 - spent, n=len(pl)))
 
+    # ---- power rankings and weekly recaps
+    reg = cfg["regular_season_weeks"]
+    pnow = power_table(len(weeks), weeks, by_week, names, reg)
+    pprev = power_table(len(weeks) - 1, weeks, by_week, names, reg) if len(weeks) > 1 else None
+    power = []
+    if pnow:
+        for m in sorted(pnow, key=lambda m: pnow[m]["rank"]):
+            d = dict(pnow[m]); d["name"] = m
+            d["prev"] = pprev[m]["rank"] if pprev else d["rank"]
+            d["record"] = rec_of[m]["wins"], rec_of[m]["losses"]
+            d["record"] = "%d-%d" % d["record"]
+            power.append(d)
+    recaps = []
+    for i, w in enumerate(weeks):
+        pn = power_table(i + 1, weeks, by_week, names, reg)
+        pp = power_table(i, weeks, by_week, names, reg) if i else None
+        recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"]))
+    recaps.reverse()
+
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules,
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps,
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
-        meta=dict(playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
+        meta=dict(regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     return data, history
 

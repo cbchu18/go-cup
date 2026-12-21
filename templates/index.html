@@ -159,6 +159,28 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .rule-sec{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
 .rule-sec summary{cursor:pointer;padding:12px 14px;font:700 20px var(--display);letter-spacing:.03em;text-transform:uppercase}
 .rule-sec ul{margin:0;padding:0 14px 14px 32px;display:grid;gap:6px;max-width:75ch}
+
+/* power + recap */
+.pw{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pw .row{display:grid;grid-template-columns:34px 54px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pw .row:last-child{border-bottom:0}
+.pw .r{font:700 26px var(--display);text-align:center}
+.pw .mv{font-size:13px;font-weight:600;text-align:center}
+.pw .mv.up{color:var(--accent)}.pw .mv.down{color:#b3382c}.pw .mv.flat{color:var(--muted)}
+.pw .nm{font-weight:700;font-size:17px}
+.pw .st{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--muted);margin-top:2px}
+.pw .sc{text-align:right;font:700 22px var(--display)}
+.pw .meter{height:6px;background:var(--accent-soft);border-radius:3px;margin-top:6px;overflow:hidden}
+.pw .meter i{display:block;height:100%;background:var(--accent)}
+.rc-head{font:700 28px/1.1 var(--display);margin:6px 0 10px}
+.rc-list{margin:0 0 6px;padding-left:20px;display:grid;gap:8px;max-width:72ch;font-size:16px}
+.rc-pick{display:flex;gap:8px;align-items:end;margin:0 0 4px}
+.rc-pick label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;gap:3px}
+.rc-pick select{font:16px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.gm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.gm:last-child{border-bottom:0}
+.gm .w{font-weight:700}.gm .l{color:var(--muted)}
+.gm .n{text-align:right}.gm .mg{grid-row:1 / span 2;grid-column:2;text-align:right;color:var(--muted);font-size:13px;align-self:center}
 footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
 </style>
@@ -172,6 +194,8 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 </header>
 <main class="wrap">
   <section class="panel" id="p-standings" role="tabpanel" hidden></section>
+  <section class="panel" id="p-power" role="tabpanel" hidden></section>
+  <section class="panel" id="p-recap" role="tabpanel" hidden></section>
   <section class="panel" id="p-scores" role="tabpanel" hidden></section>
   <section class="panel" id="p-transactions" role="tabpanel" hidden></section>
   <section class="panel" id="p-draft" role="tabpanel" hidden></section>
@@ -190,7 +214,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["standings","Standings"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["rules","Rules"]];
+var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -263,7 +287,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       '<div class="tot"><span>Projected total</span><span class="num">'+money(t.payout)+'</span></div>'+
     '</div></details>';
   });
-  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.</p>';
+  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.'+(THROUGH>=D.meta.regularWeeks?' The playoffs are on, so those place payouts are only a placeholder until the commissioner sets the final top three.':'')+'</p>';
 
   var s = D.side;
   h += '<h2 class="sec">Side bets</h2><div class="cards">'+
@@ -282,6 +306,44 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     '<li>Four non-playoff teams each pay about $2.50 for the champion\u2019s trophy plate.</li>'+
   '</ul></details>';
   document.getElementById("p-standings").innerHTML = h;
+})();
+
+/* ---------- POWER RANKINGS ---------- */
+(function(){
+  var P = D.power||[];
+  var h = '<p class="lede">Who looks strongest right now, not just who has the best record. The score blends the all-play record (35%), the last three weeks of scoring (25%), points per game (20%) and win percentage (20%).</p>';
+  if(!P.length){ document.getElementById("p-power").innerHTML = h+'<div class="empty">Rankings appear after the first week is final.</div>'; return; }
+  h += '<div class="pw">';
+  P.forEach(function(t){
+    var d = t.prev - t.rank;
+    var mv = d>0?'<span class="mv up">\u25B2 '+d+'</span>':(d<0?'<span class="mv down">\u25BC '+(-d)+'</span>':'<span class="mv flat">\u2013</span>');
+    var luck = t.luck>=1.5?'Lucky '+t.luck.toFixed(1):(t.luck<=-1.5?'Unlucky '+Math.abs(t.luck).toFixed(1):'');
+    h += '<div class="row"><div class="r num">'+t.rank+'</div>'+mv+
+      '<div><div class="nm">'+esc(t.name)+'</div><div class="st num"><span>Record '+esc(t.record)+'</span><span>All-play '+esc(t.allplay)+'</span><span>Last 3 avg '+t.form.toFixed(1)+'</span><span>PPG '+t.ppg.toFixed(1)+'</span>'+(luck?'<span>'+luck+' wins</span>':'')+'</div>'+
+      '<div class="meter"><i style="width:'+Math.max(2,t.score)+'%"></i></div></div>'+
+      '<div class="sc num">'+t.score.toFixed(1)+'</div></div>';
+  });
+  h += '</div><p class="note">All-play is the record you would have if you played every team every week. A lucky or unlucky number compares real wins to what all-play predicts. Rankings use the regular season, with the last three weeks counting playoff games once they are final.</p>';
+  document.getElementById("p-power").innerHTML = h;
+})();
+
+/* ---------- WEEKLY RECAP ---------- */
+(function(){
+  var R = D.recaps||[], el = document.getElementById("p-recap");
+  if(!R.length){ el.innerHTML = '<p class="lede">The recap appears after the first week is final.</p>'; return; }
+  function draw(i){
+    var r = R[i];
+    var h = '<p class="lede">A quick read on each week, written automatically from the scores.</p>'+
+      '<div class="rc-pick"><label for="rc-w">Week<select id="rc-w">'+R.map(function(x,j){return '<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(x.label)+'</option>'}).join("")+'</select></label></div>'+
+      '<div class="rc-head">'+esc(r.headline)+'</div><ul class="rc-list">'+r.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join("")+'</ul>';
+    if(r.partial) h += '<p class="note">Only '+r.teams+' teams have scores listed for this week, so the high score may be missing a team.</p>';
+    h += '<h2 class="sec">Matchups</h2><div class="pw">'+r.games.map(function(g){
+      return '<div class="gm"><div class="w">'+esc(g.winner)+' <span class="num">'+g.ws.toFixed(2)+'</span></div><div class="mg num">by '+g.margin.toFixed(2)+'</div>'+
+        '<div class="l">'+esc(g.loser)+' <span class="num">'+g.ls.toFixed(2)+'</span></div></div>'; }).join("")+'</div>';
+    el.innerHTML = h;
+    document.getElementById("rc-w").addEventListener("change",function(e){draw(+e.target.value)});
+  }
+  draw(0);
 })();
 
 /* ---------- SCORES ---------- */
