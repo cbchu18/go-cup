@@ -55,6 +55,35 @@ nav.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#e8b84a}
 nav.tabs button{flex:1 1 auto;text-align:center}
 nav.tabs .sh{display:none}
 
+
+
+.hm-banner{border-radius:16px;padding:20px 20px 18px;color:#fff;margin:0 0 16px;background:linear-gradient(150deg,#0b3a26,#1f7a4f);position:relative;overflow:hidden}
+.hm-banner::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 56px,transparent 56px 112px)}
+.hm-banner>*{position:relative}
+.hm-banner.gold{background:linear-gradient(150deg,#6b4506,#c9972a)}
+.hm-banner .k{font:700 13px var(--body);letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.hm-banner h2{font-size:clamp(32px,7vw,48px);line-height:1;text-transform:uppercase;margin:6px 0}
+.hm-banner p{margin:0;opacity:.95;max-width:56ch}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.hm-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:4px solid var(--accent)}
+.hm-card.gold{border-top-color:var(--gold)}
+.hm-card.shame{border-top-color:var(--down,#b3402f)}
+.hm-card h3{font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.hm-card .more{display:inline-block;margin-top:10px;font:600 14px var(--body);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.hm-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hm-list li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:15px;border-bottom:1px dotted var(--line);padding-bottom:5px}
+.hm-list li:last-child{border-bottom:0;padding-bottom:0}
+.hm-list b{font-family:var(--display);font-size:18px}
+.hm-list small{color:var(--muted)}
+.hm-slate li{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.hm-slate li span:first-child{text-align:right}.hm-slate li span:last-child{text-align:left}
+.hm-slate .sc{font:700 18px var(--display);color:var(--accent)}
+.hm-slate .tagline{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);text-align:center}
+.hm-quote{font-style:italic;color:var(--muted);margin:8px 0 0;font-size:15px}
+.hm-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.hm-btns button{font:600 15px var(--body);background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
+.hm-btns button.hot{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .wr-go.alt{color:#1b1b1b}
 :root[data-theme="dark"] .wr-hero{background:#17382a}
 
 /* ---------- personality layer ---------- */
@@ -292,6 +321,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   </div>
 </header>
 <main class="wrap">
+  <section class="panel" id="p-home" role="tabpanel" hidden></section>
   <section class="panel" id="p-standings" role="tabpanel" hidden></section>
   <section class="panel" id="p-power" role="tabpanel" hidden></section>
   <section class="panel" id="p-recap" role="tabpanel" hidden></section>
@@ -325,7 +355,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["charts","Charts"],["rules","Rules"]];
+var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["charts","Charts"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -334,8 +364,8 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var SUBIC = {"standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "rules": "\uD83D\uDCDC"};
-var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
+var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "rules": "\uD83D\uDCDC"};
+var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["home","Home"],["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
   ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"]]],
   ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"]]],
   ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"]]],
@@ -345,7 +375,7 @@ tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+
 var curGroup = "week", lastIn = {};
 function groupOf(id){for(var i=0;i<GROUPS.length;i++){if(GROUPS[i][2].some(function(p){return p[0]===id}))return GROUPS[i]}return GROUPS[0]}
 function show(id){
-  if(!TABS.some(function(t){return t[0]===id})) id="standings";
+  if(!TABS.some(function(t){return t[0]===id})) id="home";
   var g = groupOf(id); curGroup = g[0]; lastIn[g[0]] = id;
   TABS.forEach(function(t){document.getElementById("p-"+t[0]).hidden = t[0]!==id});
   GROUPS.forEach(function(x){document.getElementById("g-"+x[0]).setAttribute("aria-selected", String(x[0]===g[0]))});
@@ -366,6 +396,81 @@ var txTotal = D.tx.length;
 var posWon = {};
 ["QB","RB","WR","TE","DEF","K"].forEach(function(p){ (posWon[D.pos[p].mgr]=posWon[D.pos[p].mgr]||[]).push(p) });
 function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
+
+/* ---------- HOME ---------- */
+(function(){
+  var H = D.home||{}, el = document.getElementById("p-home");
+  var through = D.meta.through, reg = D.meta.regularWeeks, cur = H.current||through+1;
+  var season = D.meta.season||2026;
+  var rc = (D.recaps||[])[0];
+  function pick(a,n){return a[n % a.length]}
+  /* banner: depends on where the season is */
+  var kick, title, sub, gold = false;
+  if(H.champion){
+    gold = true; kick = "The "+season+" season is in the books"; title = "\uD83D\uDC51 "+esc(H.champion);
+    sub = "Your "+season+" champion"+(H.second?", over "+esc(H.second)+" in the final":"")+"."+(H.sappo?" The Sappo, "+esc(H.sappo)+", has a Super Bowl party to plan.":"");
+  } else if(through>=reg){
+    var rnd = cur-reg; kick = "Playoffs";
+    title = rnd===1?"Round 1":(rnd===2?"Semifinals":(rnd>=3?"Championship week":"Playoffs"));
+    sub = "Week "+cur+" is live. Win or go home, or go to the consolation bracket and try not to be the Sappo.";
+  } else {
+    kick = "Regular season"; title = "Week "+cur+" of "+reg;
+    sub = (reg-cur)>0 ? (reg-cur)+" more week"+((reg-cur)===1?"":"s")+" until the playoffs. Top "+D.meta.playoffTeams+" teams get in." : "Last week of the regular season. Playoff spots are on the line.";
+  }
+  var h = '<div class="hm-banner'+(gold?' gold':'')+'"><div class="k">'+esc(kick)+' \u00B7 '+season+'</div><h2>'+title+'</h2><p>'+sub+'</p></div>';
+
+  /* this week's games */
+  if(H.slate && H.slate.length){
+    h += '<h2 class="sec">This week\u2019s games</h2><div class="hm-card"><ul class="hm-list hm-slate">'+H.slate.map(function(g){
+      var tg = g.flag==="c"?"Championship":(g.flag==="t"?"Third place":(g.flag==="x"?"Consolation":(g.flag==="p"?"Playoffs":"")));
+      var score = (g.hs||g.as_)?'<span class="sc num">'+pts(g.hs)+' \u2013 '+pts(g.as_)+'</span>':'<span class="sc">vs</span>';
+      return '<li>'+'<div class="tagline">'+(tg?tg+' \u00B7 ':'')+(g.final?'final':((g.hs||g.as_)?'in progress':'upcoming'))+'</div>'+'<span>'+esc(g.home)+'</span>'+score+'<span>'+esc(g.away)+'</span></li>';
+    }).join("")+'</ul></div>';
+  }
+
+  var cards = '';
+  /* headline of the latest recap */
+  if(rc){
+    var f = rc.featured && rc.featured[0];
+    cards += '<div class="hm-card"><h3>\uD83D\uDCF0 '+esc(rc.label)+' headline</h3><p style="margin:0 0 6px;font-weight:600">'+esc(rc.headline)+'</p>'+
+      (rc.bullets||[]).slice(1,3).map(function(b){return '<p style="margin:0 0 6px;font-size:15px">'+esc(b)+'</p>'}).join("")+
+      '<button type="button" class="more" data-go="recap">Read the full recap \u2192</button></div>';
+    if(f) cards += '<div class="hm-card gold"><h3>\u2694\uFE0F Matchup of the week</h3><p style="margin:0 0 6px;font-weight:600">'+esc(f.title)+': '+esc(f.winner)+' over '+esc(f.loser)+', '+pts(f.ws)+' to '+pts(f.ls)+'</p><p style="margin:0;font-size:15px">'+esc(f.text)+'</p><button type="button" class="more" data-go="recap">More matchups \u2192</button></div>';
+  }
+  /* money leaders */
+  var top3 = D.teams.slice().sort(function(a,b){return b.payout-a.payout}).slice(0,3);
+  cards += '<div class="hm-card"><h3>\uD83D\uDCB0 Money leaders</h3><ul class="hm-list">'+top3.map(function(t,i){return '<li><span>'+["\uD83E\uDD47","\uD83E\uDD48","\uD83E\uDD49"][i]+' '+esc(t.name)+' <small>'+esc(t.record)+'</small></span><b class="num">'+money(t.payout)+'</b></li>'}).join("")+'</ul><button type="button" class="more" data-go="standings">Full standings \u2192</button></div>';
+  /* power moves */
+  var P = D.power||[];
+  if(P.length){
+    var mv = P.slice().sort(function(a,b){return (b.prev-b.rank)-(a.prev-a.rank)});
+    var up = mv[0], dn = mv[mv.length-1];
+    var li = '<li><span>#1 power rank: '+esc(P[0].name)+'</span><b>'+P[0].score.toFixed(1)+'</b></li>';
+    if(up.prev-up.rank>0) li += '<li><span>\u25B2 Biggest climb: '+esc(up.name)+'</span><b class="num">+'+(up.prev-up.rank)+'</b></li>';
+    if(dn.rank-dn.prev>0) li += '<li><span>\u25BC Biggest slide: '+esc(dn.name)+'</span><b class="num">\u2212'+(dn.rank-dn.prev)+'</b></li>';
+    cards += '<div class="hm-card"><h3>\uD83D\uDCAA Power moves</h3><ul class="hm-list">'+li+'</ul><button type="button" class="more" data-go="power">Full power rankings \u2192</button></div>';
+  }
+  /* waiver wire */
+  var recent = D.tx.slice().sort(function(a,b){return b[6]-a[6]}).slice(0,5);
+  if(recent.length) cards += '<div class="hm-card"><h3>\uD83D\uDD04 Waiver wire</h3><ul class="hm-list">'+recent.map(function(r){return '<li><span>'+esc(r[3])+' <small>'+esc(r[0])+'</small></span><b class="num">'+(r[5]!=null&&r[1]==="Waiver"?'$'+r[5]:'FA')+'</b></li>'}).join("")+'</ul><button type="button" class="more" data-go="transactions">All transactions \u2192</button></div>';
+  /* wall of shame */
+  var wk = D.weeks.length-1, low = null;
+  if(wk>=0) Object.keys(D.scores).forEach(function(m){var v=D.scores[m][wk]; if(v!=null && (low===null||v<low.v)) low={m:m,v:v}});
+  if(low){
+    var roast = pick(["Somebody check on the lineup. And the manager.","Bold strategy, starting players who were not playing.","The bench had a better week. It was not allowed to play.","Not every week can be a masterpiece."], wk);
+    cards += '<div class="hm-card shame"><h3>\uD83D\uDEBD Wall of shame</h3><p style="margin:0"><b>'+esc(low.m)+'</b> scored just <b class="num">'+pts(low.v)+'</b> in '+esc(D.weeks[wk])+'.</p><p class="hm-quote">'+roast+'</p><button type="button" class="more" data-go="history">Weekly Hall of Fame and Shame \u2192</button></div>';
+  }
+  /* kickers corner */
+  if(H.kicker){
+    var kq = pick(["In a kickers league, this is the main event.","Leg day was a success.","Somewhere, a long snapper is crying with pride."], wk);
+    cards += '<div class="hm-card gold"><h3>\uD83E\uDDB5 Kickers corner</h3><p style="margin:0"><b>'+esc(H.kicker.player)+'</b> led all starting kickers with <b class="num">'+pts(H.kicker.pts)+'</b> for '+esc(H.kicker.mgr)+' in week '+H.kicker.week+'.</p><p class="hm-quote">'+kq+'</p></div>';
+  }
+  h += '<div class="hm-grid" style="margin-top:16px">'+cards+'</div>';
+  
+  h += '<div class="hm-btns"><button type="button" data-go="standings">\uD83D\uDCCA Standings</button><button type="button" data-go="scores">\uD83D\uDD22 Scores</button><button type="button" data-go="alltime">\uD83C\uDFDB\uFE0F All-time history</button><button type="button" data-go="rules">\uD83D\uDCDC Rules</button></div>';
+  el.innerHTML = h;
+  el.addEventListener("click",function(e){ var b = e.target.closest("[data-go]"); if(b) show(b.dataset.go) });
+})();
 
 /* ---------- STANDINGS ---------- */
 (function(){
