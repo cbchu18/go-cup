@@ -21,5 +21,5 @@ jobs:
           git config user.email "go-cup-bot@users.noreply.github.com"
           git add data/seasons.json data/scores_history.json
           git diff --cached --quiet || git commit -m "Add past seasons"
-          git pull --rebase
+          git pull --rebase -X theirs
           git push
