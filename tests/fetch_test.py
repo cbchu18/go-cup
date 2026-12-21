@@ -59,9 +59,15 @@ def _missing_start_test():
     raw = {"eligibleSchedulePeriods": [{"ordinal": 1}, {"ordinal": 2, "startEpochMilli": "1000"},
                                       {"ordinal": 3}, {"ordinal": 4, "startEpochMilli": "9", "isNow": True}]}
     p = normalize.periods(raw)
-    assert [x["week"] for x in p] == [1, 2, 3, 4], p
-    assert p[0]["start"] == 0 and p[2]["start"] == 1000 + 7 * 86400000, p
-    assert p[3]["now"] and all(isinstance(x["start"], int) for x in p)
+    assert [x["week"] for x in p] == [1, 2, 3, 4] and p[0]["start"] is None and p[3]["now"], p
+    f = normalize.fill_starts(p)
+    assert f[0]["start"] == 1000 - 7 * 86400000 and f[2]["start"] == 1000 + 7 * 86400000, f
+    assert [x["start"] for x in normalize.fill_starts([{"week": 1, "start": None, "now": False}])] == [0]
+    # transactions: a bid is read when present, absent otherwise
+    tx = normalize.transactions({"items": [
+        {"timeEpochMilli": "5", "transaction": {"type": "TRANSACTION_CLAIM", "bidAmount": 12, "player": {"proPlayer": {"nameFull": "A B"}}, "team": {"id": 1}}},
+        {"timeEpochMilli": "4", "transaction": {"type": "TRANSACTION_CLAIM", "player": {"proPlayer": {"nameFull": "C D"}}, "team": {"id": 1}}}]})
+    assert tx[0]["bid"] == 12 and tx[1]["bid"] is None, tx
     print("missing start-time check passed")
 
 
