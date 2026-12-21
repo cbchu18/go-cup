@@ -256,6 +256,100 @@ def places_from_games(league, names):
     return [names[win], names[lose], names[third]]
 
 
+def brackets(cfg, hall, seasons, hist, league):
+    """Playoff and consolation brackets for every season that has flagged games."""
+    first = int(cfg.get("first_season", 2010))
+    who = hall["who"]
+    sappo_file = {int(y): n for y, n in (cfg.get("sappo") or {}).items()}
+    src = {int(y): [(int(w), g) for w, gl in weeks.items() for g in gl if len(g) > 4 and g[4]]
+           for y, weeks in (hist or {}).items() if int(y) >= first}
+    cur = [(g["week"], [g["home"], g["away"], g["home_score"], g["away_score"], g.get("flag", "")])
+           for g in league["games"] if g["final"] and g.get("flag")]
+    if cur:
+        src[int(league["season"])] = cur
+    out = []
+    for y in sorted(src):
+        games = src[y]
+
+        def card(g, y=y):
+            h, a, hs, as_ = g[:4]
+            return dict(a=dict(m=who(h, y), s=hs, id=h), b=dict(m=who(a, y), s=as_, id=a),
+                        w="a" if hs > as_ else ("b" if as_ > hs else ""))
+
+        def winner(c):
+            return c["a"]["id"] if c["w"] == "a" else (c["b"]["id"] if c["w"] == "b" else None)
+
+        def name_of(c, side):
+            return c[side]["m"]
+
+        def arrange(rounds_cards):
+            """Order earlier rounds so the games that feed a later game sit next to each other."""
+            for k in range(len(rounds_cards) - 2, -1, -1):
+                nxt, cur_round = rounds_cards[k + 1], rounds_cards[k]
+                pos = {}
+                for i, c in enumerate(nxt):
+                    pos[c["a"]["id"]] = 2 * i
+                    pos[c["b"]["id"]] = 2 * i + 1
+                rounds_cards[k] = sorted(cur_round, key=lambda c: pos.get(winner(c), 99))
+
+        # playoffs: championship and third-place game share the last week
+        pw = sorted({w for w, g in games if g[4] in ("p", "c", "t")})
+        rounds_cards, tags = [], []
+        for i, w in enumerate(pw):
+            if i == len(pw) - 1:
+                rounds_cards.append([card(g) for ww, g in games if ww == w and g[4] == "c"])
+                tags.append("Championship")
+            else:
+                rounds_cards.append([card(g) for ww, g in games if ww == w and g[4] == "p"])
+                tags.append("")
+        arrange(rounds_cards)
+        rounds = []
+        for i, w in enumerate(pw):
+            label = "Final" if i == len(pw) - 1 else ("Semifinals" if i == len(pw) - 2 else "Round %d" % (i + 1))
+            gl = list(rounds_cards[i])
+            tg = [tags[i]] * len(gl)
+            if i == len(pw) - 1:
+                for ww, g in games:
+                    if ww == w and g[4] == "t":
+                        gl.append(card(g)); tg.append("Third place")
+            rounds.append(dict(label=label, games=gl, tags=tg))
+        # consolation: round 1, then a final between the winners and a loser's game between the losers
+        cw = sorted({w for w, g in games if g[4] == "x"})
+        cons, prev = [], None
+        for i, w in enumerate(cw):
+            cards = [card(g) for ww, g in games if ww == w and g[4] == "x"]
+            if i == 0:
+                cons.append(dict(label="Consolation" if len(cw) == 1 else "Consolation, round 1", games=cards, tags=[""] * len(cards)))
+            else:
+                wins = {winner(c) for c in prev}
+                fin = [c for c in cards if c["a"]["id"] in wins and c["b"]["id"] in wins]
+                rest = [c for c in cards if c not in fin]
+                cons.append(dict(label="Consolation, round 2", games=fin + rest,
+                                 tags=["Consolation final"] * len(fin) + ["Loser's game"] * len(rest)))
+                pos = {}
+                for j, c in enumerate(fin + rest):
+                    pos[c["a"]["id"]] = 2 * j; pos[c["b"]["id"]] = 2 * j + 1
+                cons[0]["games"] = sorted(cons[0]["games"], key=lambda c: pos.get(winner(c), pos.get(c["a"]["id"] if c["w"] == "b" else c["b"]["id"], 99)))
+            prev = cards
+        res = {}
+        if rounds and rounds[-1]["games"]:
+            f = rounds[-1]["games"][0]
+            if f["w"]:
+                res["champ"] = name_of(f, f["w"])
+                res["runner"] = name_of(f, "b" if f["w"] == "a" else "a")
+            for g, tg in zip(rounds[-1]["games"], rounds[-1]["tags"]):
+                if tg == "Third place" and g["w"]:
+                    res["third"] = name_of(g, g["w"])
+        if len(cons) > 1:
+            lg = [g for g, tg in zip(cons[1]["games"], cons[1]["tags"]) if tg == "Loser's game" and g["w"]]
+            if lg:
+                res["sappo"] = name_of(lg[0], "b" if lg[0]["w"] == "a" else "a")
+        if "sappo" not in res and y in sappo_file:
+            res["sappo"] = sappo_file[y]
+        out.append(dict(season=y, playoffs=rounds, consolation=cons, result=res))
+    return out
+
+
 WAVE_NAMES = ["Thursday and Sunday's early games", "Sunday's late-afternoon games", "Sunday night", "Monday night"]
 
 
@@ -537,6 +631,8 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
                     run[m]["w"] += mine > theirs; run[m]["l"] += mine < theirs
         state[w] = {m: dict(w=v["w"], l=v["l"], avg=(v["pts"] / v["n"] if v["n"] else 0.0)) for m, v in run.items()}
     hall = hall_of(cfg, league, hist or {}, seasons or {}, {int(k): v for k, v in cfg["teams"].items()})
+    br = brackets(cfg, hall, seasons or {}, hist or {}, league)
+    cfg_s = dict(cfg, sappo=dict({str(b["season"]): b["result"]["sappo"] for b in br if "sappo" in b["result"]}, **(cfg.get("sappo") or {})))
     ek = hall["era_key"](league["season"])
     era_scores = [r[3] for r in hall["scores"] if hall["era_key"](r[0]) == ek]
     era_name = next(e["name"] for e in hall["eras"] if e["key"] == ek)
@@ -558,7 +654,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     recaps.reverse()
 
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=alltime(cfg, hall, seasons or {}, hist or {}),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
