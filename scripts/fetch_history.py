@@ -1,4 +1,6 @@
-"""One-time job: download final standings for earlier seasons and save data/seasons.json.
+"""One-time job: download final standings and every weekly score for earlier seasons.
+
+Saves data/seasons.json (standings) and data/scores_history.json (weekly scores).
 
 Only team ids, team names, records and points are saved (no Fleaflicker usernames).
 Run from GitHub: Actions > "Fetch past seasons" > Run workflow.
@@ -29,6 +31,34 @@ def fetch_seasons(cfg, fetch=fetch_data.get, first=2005):
     return out, notes
 
 
+def fetch_scores(cfg, seasons, fetch=fetch_data.get):
+    """{season: {week: [[home_id, away_id, home_score, away_score], ...]}} for final games only."""
+    base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    out, notes = {}, []
+    for season in sorted(seasons):
+        y = int(season)
+        try:
+            first = fetch("FetchLeagueScoreboard", season=y, scoring_period=1, **base)
+        except Exception as e:
+            notes.append("%s scores: no data (%s)" % (season, str(e)[:60]))
+            continue
+        weeks = sorted({p["week"] for p in normalize.periods(first)}) or list(range(1, 18))
+        got = {}
+        for w in weeks:
+            if w > 18:
+                break
+            try:
+                raw = first if w == 1 else fetch("FetchLeagueScoreboard", season=y, scoring_period=w, **base)
+                games = [g for g in normalize.scoreboard(raw) if g["final"]]
+            except Exception as e:
+                notes.append("%s week %d: skipped (%s)" % (season, w, str(e)[:50]))
+                continue
+            if games:
+                got[str(w)] = [[g["home"], g["away"], g["home_score"], g["away_score"]] for g in games]
+        out[season] = got
+    return out, notes
+
+
 def main():
     cfg = json.loads((ROOT / "config.json").read_text())
     seasons, notes = fetch_seasons(cfg)
@@ -44,7 +74,12 @@ def main():
                 unknown.setdefault(r["team_id"], []).append((y, r["team"]))
     for tid, v in sorted(unknown.items()):
         print("team id %s: %s" % (tid, "; ".join("%s %s" % x for x in sorted(v))))
-    for n in notes:
+    scores, snotes = fetch_scores(cfg, seasons)
+    (ROOT / "data" / "scores_history.json").write_text(json.dumps(scores, separators=(",", ":")))
+    for y in sorted(scores):
+        n = sum(len(g) for g in scores[y].values())
+        print(y, "weeks with scores:", len(scores[y]), "games:", n)
+    for n in notes + snotes:
         print(n)
 
 

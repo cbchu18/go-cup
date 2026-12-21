@@ -181,6 +181,27 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .gm:last-child{border-bottom:0}
 .gm .w{font-weight:700}.gm .l{color:var(--muted)}
 .gm .n{text-align:right}.gm .mg{grid-row:1 / span 2;grid-column:2;text-align:right;color:var(--muted);font-size:13px;align-self:center}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 6px}
+.fm .card h3{font:700 20px var(--display);letter-spacing:.03em;text-transform:uppercase;margin:0 0 2px}
+.fm .def{font-size:13px;color:var(--muted);margin:0 0 8px}
+.fm .sb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:16px;margin-bottom:8px}
+.fm .sb .w{font-weight:700}.fm .sb .l{color:var(--muted)}
+.fm .sb .n{text-align:right}
+.fm .meta{font-size:13px;color:var(--muted);margin:0 0 8px}
+.fm p.tx2{margin:0;font-size:15px}
+.hl{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.hl .it{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.hl .it:last-child{border-bottom:0}
+.hl .it small{color:var(--muted);display:block}
+.hl .it b:first-child{font-family:var(--display);font-size:18px;color:var(--muted)}
+.era{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.era button{font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.era button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fm table.wv{width:100%;font-size:13px;margin:8px 0;border:1px solid var(--line);border-radius:8px}
+.fm table.wv th,.fm table.wv td{padding:4px 6px;position:static;white-space:nowrap}
+.fm table.wv th{font-size:11px}
+.fm table.wv td:first-child{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.fm p.story{margin-top:8px;color:var(--ink)}
 footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
 </style>
@@ -200,6 +221,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-transactions" role="tabpanel" hidden></section>
   <section class="panel" id="p-draft" role="tabpanel" hidden></section>
   <section class="panel" id="p-awards" role="tabpanel" hidden></section>
+  <section class="panel" id="p-history" role="tabpanel" hidden></section>
   <section class="panel" id="p-rules" role="tabpanel" hidden></section>
 </main>
 <footer id="foot"></footer>
@@ -214,7 +236,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["rules","Rules"]];
+var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -333,9 +355,21 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   if(!R.length){ el.innerHTML = '<p class="lede">The recap appears after the first week is final.</p>'; return; }
   function draw(i){
     var r = R[i];
-    var h = '<p class="lede">A quick read on each week, written automatically from the scores.</p>'+
+    var h = '<p class="lede">A quick read on each week, written automatically from the final scores. Matchup cards also use each team's lineup, so they can say when the lead changed hands. They don't know individual plays.</p>'+
       '<div class="rc-pick"><label for="rc-w">Week<select id="rc-w">'+R.map(function(x,j){return '<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(x.label)+'</option>'}).join("")+'</select></label></div>'+
       '<div class="rc-head">'+esc(r.headline)+'</div><ul class="rc-list">'+r.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join("")+'</ul>';
+    if(r.featured && r.featured.length){
+      h += '<h2 class="sec">Matchups of the week</h2><div class="fm">'+r.featured.map(function(f){
+        return '<div class="card"><h3>'+esc(f.title)+'</h3><p class="def">'+esc(f.blurb)+'</p>'+
+          '<div class="sb"><div class="w">'+esc(f.winner)+'</div><div class="n num w">'+f.ws.toFixed(2)+'</div>'+
+          '<div class="l">'+esc(f.loser)+'</div><div class="n num l">'+f.ls.toFixed(2)+'</div></div>'+
+          '<p class="meta num">Total '+f.total.toFixed(2)+' \u00B7 margin '+f.margin.toFixed(2)+' \u00B7 score ranks #'+f.rank_w+' and #'+f.rank_l+' of '+f.n+'</p>'+
+          '<p class="tx2">'+esc(f.text)+'</p>'+
+          (f.waves?'<table class="wv"><thead><tr><th></th><th>Thu/Sun</th><th>Sun pm</th><th>Sun night</th><th>Mon</th></tr></thead><tbody>'+
+            '<tr><td>'+esc(f.winner)+'</td>'+f.waves[0].map(function(v){return '<td class="num">'+(v?v.toFixed(1):'\u2013')+'</td>'}).join("")+'</tr>'+
+            '<tr><td>'+esc(f.loser)+'</td>'+f.waves[1].map(function(v){return '<td class="num">'+(v?v.toFixed(1):'\u2013')+'</td>'}).join("")+'</tr></tbody></table>':'')+
+          (f.story?'<p class="tx2 story">'+esc(f.story)+'</p>':'')+'</div>'; }).join("")+'</div>';
+    }
     if(r.partial) h += '<p class="note">Only '+r.teams+' teams have scores listed for this week, so the high score may be missing a team.</p>';
     h += '<h2 class="sec">Matchups</h2><div class="pw">'+r.games.map(function(g){
       return '<div class="gm"><div class="w">'+esc(g.winner)+' <span class="num">'+g.ws.toFixed(2)+'</span></div><div class="mg num">by '+g.margin.toFixed(2)+'</div>'+
@@ -475,6 +509,25 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   document.getElementById("p-awards").innerHTML = h;
 })();
 
+
+/* ---------- HISTORY ---------- */
+(function(){
+  var H = D.hall, el = document.getElementById("p-history");
+  var h = '<p class="lede">The highest and lowest weekly scores in league history. Scoring rules changed over the years, so pick an era to compare like with like. New records appear here automatically.</p>';
+  if(!H || !H.ready) h += '<p class="note">Only this season is loaded so far. Past seasons appear after the one-time history job has run.</p>';
+  var cur = "all";
+  function list(items){
+    return '<div class="hl">'+items.map(function(x,i){
+      return '<div class="it"><b>'+(i+1)+'</b><span>'+esc(x.mgr)+'<small>'+x.season+' week '+x.week+'</small></span><b class="num" style="font-size:18px;color:var(--ink)">'+x.score.toFixed(2)+'</b></div>'}).join("")+'</div>';
+  }
+  function draw(){
+    el.innerHTML = h + '<div class="era">'+H.eras.map(function(e){return '<button type="button" data-k="'+e.key+'" aria-pressed="'+(e.key===cur)+'">'+esc(e.name)+'</button>'}).join("")+'</div>'+
+      '<h2 class="sec">Weekly Hall of Fame</h2>'+list(H.fame[cur])+'<h2 class="sec">Weekly Wall of Shame</h2>'+list(H.shame[cur]);
+    el.querySelectorAll(".era button").forEach(function(b){b.addEventListener("click",function(){cur=b.dataset.k;draw()})});
+  }
+  draw();
+})();
+
 /* ---------- RULES ---------- */
 (function(){
   var secs=[], cur=null;
@@ -491,7 +544,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   document.getElementById("p-rules").innerHTML = h;
 })();
 
-document.getElementById("foot").textContent = "Go Cup \u00B7 20 years running \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules";
+document.getElementById("foot").textContent = "Go Cup \u00B7 season "+((D.meta.season||2026)-(D.meta.firstSeason||2010)+1)+" \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules";
 show(location.hash.slice(1));
 })();
 </script>

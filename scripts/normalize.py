@@ -56,7 +56,7 @@ def scoreboard(raw):
             continue
         hs = _num((g.get("homeScore") or {}).get("score"), 0.0)
         as_ = _num((g.get("awayScore") or {}).get("score"), 0.0)
-        games.append({"week": week, "home": home["id"], "away": away["id"],
+        games.append({"week": week, "id": str(g.get("id", "")), "home": home["id"], "away": away["id"],
                       "home_score": hs, "away_score": as_,
                       "final": bool(g.get("isFinalScore"))})
     return games
@@ -85,3 +85,62 @@ def players(raw):
                     "total": _num(p.get("seasonTotal"), 0.0),
                     "owner": (p.get("owner") or {}).get("id")})
     return out
+
+
+# ---- box scores: points by "wave" (kickoff window), best/worst starters, bench points ----
+try:
+    from zoneinfo import ZoneInfo
+    _ET = ZoneInfo("America/New_York")
+except Exception:                                   # no tz database: fall back to a fixed offset
+    from datetime import timezone, timedelta
+    _ET = timezone(timedelta(hours=-5))
+from datetime import datetime as _dt
+
+
+def wave_of(start_ms):
+    """Fleaflicker's four scoring windows: 1 Thu + Sunday early, 2 Sunday late afternoon, 3 Sunday night, 4 Monday."""
+    d = _dt.fromtimestamp(int(start_ms) / 1000, _ET)
+    h = d.hour + d.minute / 60
+    if d.weekday() == 0:
+        return 4
+    if d.weekday() == 6:
+        return 1 if h < 15 else (2 if h < 19 else 3)
+    return 1
+
+
+def _pts(p):
+    rg = (p.get("requestedGames") or [{}])[0]
+    return float(((rg.get("pointsActual") or {}).get("value")) or 0.0), rg
+
+
+def boxscore(raw):
+    g = raw["game"]
+    ids = {"away": g["away"]["id"], "home": g["home"]["id"]}
+    teams = {i: dict(waves=[0.0, 0.0, 0.0, 0.0], total=0.0, optimum=0.0, starters=[], bench=[]) for i in ids.values()}
+    for grp in raw.get("lineups", []):
+        kind = grp.get("group")
+        if kind not in ("START", None):          # skip the injured-reserve group
+            continue
+        for slot in grp.get("slots", []):
+            for side, tid in ids.items():
+                p = slot.get(side)
+                if not p or not p.get("proPlayer"):
+                    continue
+                pts, rg = _pts(p)
+                pp = p["proPlayer"]
+                row = [pp.get("nameFull", ""), pp.get("position", ""), round(pts, 2)]
+                if kind == "START":
+                    w = wave_of(rg["game"]["startTimeEpochMilli"]) if rg.get("game") else 0
+                    if w:
+                        teams[tid]["waves"][w - 1] += pts
+                    teams[tid]["total"] += pts
+                    teams[tid]["starters"].append(row + [w])
+                else:
+                    teams[tid]["bench"].append(row)
+    for side, key in (("away", "pointsAway"), ("home", "pointsHome")):
+        opt = (((raw.get(key) or {}).get("total") or {}).get("optimum") or {}).get("value")
+        teams[ids[side]]["optimum"] = float(opt or 0.0)
+    for t in teams.values():
+        t["waves"] = [round(x, 2) for x in t["waves"]]
+        t["total"] = round(t["total"], 2)
+    return {"id": str(g.get("id", "")), "teams": {str(k): v for k, v in teams.items()}}

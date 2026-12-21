@@ -72,7 +72,7 @@ def power_table(k, weeks, by_week, names, reg):
     return out
 
 
-def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay):
+def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay, state=None, hall_ctx=None, box_for=None):
     games = by_week[w]
     sc = {}
     rows = []
@@ -120,11 +120,202 @@ def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay):
     bullets = [b.replace("..", ".") for b in bullets]
     head = "%s: %.2f points tops the week" % (top, sc[top])
     return dict(week=w, label=("Playoffs, week %d" if playoff else "Week %d") % w, playoff=playoff,
-                headline=head, bullets=bullets, games=sorted(rows, key=lambda r: -r["margin"]),
+                headline=head, bullets=bullets, featured=featured(w, rows, sc, state, names, hall_ctx, cfg["season"], box_for) if state else [], games=sorted(rows, key=lambda r: -r["margin"]),
                 teams=len(sc), partial=len(sc) < len(names))
 
 
-def compute(league, cfg, rules, draft_rows, history):
+DEFAULT_ERAS = [{"key": "nopp", "name": "No PPR (2010-2018)", "from": 0, "to": 2018},
+                {"key": "ppr5", "name": "0.5 PPR (2019 on)", "from": 2019, "to": 9999}]
+
+
+def era_of(season, eras):
+    for e in eras:
+        if e["from"] <= season <= e["to"]:
+            return e["key"]
+    return eras[-1]["key"]
+
+
+def hall_of(cfg, league, hist, seasons, names):
+    """All-time weekly high and low scores, overall and by scoring era."""
+    eras = cfg.get("eras") or DEFAULT_ERAS
+    alumni = {str(k): v for k, v in (cfg.get("alumni") or {}).items()}
+    team_names = {}
+    for y, rows in (seasons or {}).items():
+        for r in rows:
+            team_names[r["team_id"]] = r["team"]
+
+    def who(tid):
+        if tid in names:
+            return names[tid]
+        if str(tid) in alumni:
+            return alumni[str(tid)]
+        return "Former manager (%s)" % team_names.get(tid, "team %s" % tid)
+
+    recs = []
+    for y, weeks in (hist or {}).items():
+        for w, games in weeks.items():
+            for h, a, hs, as_ in games:
+                recs += [(int(y), int(w), h, hs), (int(y), int(w), a, as_)]
+    for g in league["games"]:
+        if g["final"]:
+            recs += [(league["season"], g["week"], g["home"], g["home_score"]),
+                     (league["season"], g["week"], g["away"], g["away_score"])]
+    recs = [r for r in recs if r[3] > 0]
+    cats = [{"key": "all", "name": "All time", "pick": lambda y: True}] + [
+        {"key": e["key"], "name": e["name"], "pick": (lambda e: lambda y: e["from"] <= y <= e["to"])(e)} for e in eras]
+    fame, shame = {}, {}
+    for c in cats:
+        sub = [r for r in recs if c["pick"](r[0])]
+        fmt = lambda r: dict(season=r[0], week=r[1], mgr=who(r[2]), score=round(r[3], 2))
+        fame[c["key"]] = [fmt(r) for r in sorted(sub, key=lambda r: (-r[3], r[0], r[1]))[:5]]
+        shame[c["key"]] = [fmt(r) for r in sorted(sub, key=lambda r: (r[3], r[0], r[1]))[:5]]
+    return dict(ready=bool(hist), eras=[{"key": c["key"], "name": c["name"]} for c in cats],
+                fame=fame, shame=shame, seasons=len(hist or {}) + 1, scores=recs, who=who, era_key=lambda y: era_of(y, eras))
+
+
+WAVE_NAMES = ["Thursday and Sunday's early games", "Sunday's late-afternoon games", "Sunday night", "Monday night"]
+
+
+def story_of(W, L, bw, bl, ws, ls):
+    """How a matchup unfolded, from per-wave points, top starters and bench points."""
+    out = []
+    cw = cl = 0.0
+    diffs = []
+    for k in range(4):
+        has = any(x[3] == k + 1 for x in bw["starters"] + bl["starters"])
+        cw += bw["waves"][k]; cl += bl["waves"][k]
+        if has:
+            diffs.append((k, round(cw - cl, 2), round(cw, 2), round(cl, 2)))
+    if diffs:
+        signs = [1 if d[1] > 0.005 else (-1 if d[1] < -0.005 else 0) for d in diffs]
+        nz = [x for x in signs if x]
+        changes = sum(1 for a, b in zip(nz, nz[1:]) if a != b)
+        first = diffs[0]
+        trail = min(diffs, key=lambda d: d[1])
+        if all(x > 0 for x in signs):
+            if first[1] >= 30:
+                out.append("%s opened a %.0f-point lead in %s and never looked back." % (W, first[1], WAVE_NAMES[first[0]]))
+            else:
+                out.append("%s led after every window and held on." % W)
+        elif trail[1] < 0:
+            k = trail[0]
+            rest_w = round(ws - trail[2], 1); rest_l = round(ls - trail[3], 1)
+            out.append("%s led by %.1f after %s, but %s outscored them %.1f to %.1f the rest of the way." % (
+                L, -trail[1], WAVE_NAMES[k], W, rest_w, rest_l))
+        if changes >= 2:
+            out.append("The lead changed hands %d times." % changes)
+        last = diffs[-1][0]
+        if last >= 2 and len(diffs) > 1:
+            before = diffs[-2]
+            late_l = sum(1 for x in bl["starters"] if x[3] == last + 1)
+            if late_l and 0 < before[1] <= 25 and all(x > 0 for x in signs[-2:]):
+                out.append("Going into %s, %s led %.1f to %.1f with %d of %s's starters still to play." % (
+                    WAVE_NAMES[last], W, before[2], before[3], late_l, L))
+    both = [(x[2], x[0], x[1], W) for x in bw["starters"]] + [(x[2], x[0], x[1], L) for x in bl["starters"]]
+    if both:
+        top = max(both)
+        out.append("%s's %s had the best score of any starter, %.1f." % (top[3], top[1], top[0]))
+        dud = min(both)
+        if dud[0] <= 1.0:
+            out.append("%s's %s gave them %s." % (dud[3], dud[1], "nothing" if dud[0] <= 0 else "only %.1f" % dud[0]))
+    left = bl["optimum"] - bl["total"]
+    if bl["optimum"] and bl["optimum"] > ws + 0.005:
+        out.append("A perfect lineup would have given %s %.1f and the win. They left %.1f on the bench." % (L, bl["optimum"], left))
+    elif left >= 12:
+        out.append("%s left %.1f points on the bench." % (L, left))
+    return " ".join(out)
+
+
+def _pick(opts, w, i):
+    return opts[(w * 7 + i) % len(opts)]
+
+
+def featured(w, rows, sc, state, names, hall_ctx, season, box_for=None):
+    """The four weekly matchup categories, each with a short auto-written blurb."""
+    rank = {m: 1 + sum(1 for v in sc.values() if v > sc[m]) for m in sc}
+    n = len(sc)
+    def ord_(k): return "%d%s" % (k, "th" if 10 <= k % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(k % 10, "th"))
+    def vs_avg(m):
+        return sc[m] - state[m]["avg"]
+    def hist_line(m, high):
+        if not hall_ctx:
+            return ""
+        r = hall_ctx(sc[m], high)
+        if r and r[0] <= 10:
+            return " %s's %.2f is the %s-%s score in %s history." % (
+                m, sc[m], ord_(r[0]), "highest" if high else "lowest", r[1])
+        return ""
+    out = []
+    def entry(key, title, blurb, r, text):
+        bx = box_for(w, r["winner"], r["loser"]) if box_for else None
+        out.append(dict(key=key, title=title, blurb=blurb, winner=r["winner"], loser=r["loser"],
+                        story=story_of(r["winner"], r["loser"], bx[0], bx[1], r["ws"], r["ls"]) if bx else "",
+                        waves=[bx[0]["waves"], bx[1]["waves"]] if bx else None,
+                        ws=r["ws"], ls=r["ls"], margin=r["margin"], total=round(r["ws"] + r["ls"], 2),
+                        rank_w=rank[r["winner"]], rank_l=rank[r["loser"]], n=n, text=text))
+    # FML: highest combined score
+    r = max(rows, key=lambda r: r["ws"] + r["ls"])
+    W, L = r["winner"], r["loser"]
+    beaten = sum(1 for m, v in sc.items() if m not in (W, L) and v < r["ls"])
+    t = _pick([
+        "%s and %s put up %.2f points between them, the most of any matchup this week, and %s came out ahead %.2f to %.2f.",
+        "A shootout. %s and %s combined for %.2f points, and %s outlasted them %.2f to %.2f.",
+    ], w, 0)
+    text = t % (W, L, r["ws"] + r["ls"], W, r["ws"], r["ls"])
+    text += " %s's score ranked %s of %d" % (W, ord_(rank[W]), n)
+    text += (", and %s's %.2f would have beaten %d other teams, but it was not enough." % (L, r["ls"], beaten)) if beaten >= 6 else \
+            (" and %s finished %s." % (L, ord_(rank[L])))
+    text += hist_line(W, True)
+    entry("fml", "FML matchup", "Highest combined score of the week.", r, text)
+    # Surf and Turf: biggest blowout
+    r = max(rows, key=lambda r: r["margin"])
+    W, L = r["winner"], r["loser"]
+    d = vs_avg(L)
+    t = _pick([
+        "%s rolled over %s %.2f to %.2f, a %.2f-point gap.",
+        "No contest. %s beat %s %.2f to %.2f for a %.2f-point margin.",
+    ], w, 1)
+    text = t % (W, L, r["ws"], r["ls"], r["margin"])
+    text += " %s had the week's #%d score and %s had #%d." % (W, rank[W], L, rank[L])
+    if d <= -15:
+        text += " %s came in %.1f points under their season average." % (L, -d)
+    text += hist_line(W, True) or hist_line(L, False)
+    entry("surf", "Surf and Turf matchup", "Biggest blowout of the week.", r, text)
+    # Game of inches: closest
+    r = min(rows, key=lambda r: r["margin"])
+    W, L = r["winner"], r["loser"]
+    t = _pick([
+        "%s edged %s %.2f to %.2f, separated by %.2f points.",
+        "It came down to the wire. %s held off %s %.2f to %.2f, a margin of just %.2f.",
+    ], w, 2)
+    text = t % (W, L, r["ws"], r["ls"], r["margin"])
+    if r["margin"] <= 1:
+        text += " Less than a point, so one extra catch for %s could have flipped it." % L
+    elif r["margin"] <= 3:
+        text += " A single play going the other way could have changed the winner."
+    elif r["margin"] >= 10:
+        text += " Nothing was truly close this week."
+    entry("inches", "Game of Inches matchup", "Closest margin of victory.", r, text)
+    # Sappo: lowest combined score
+    r = min(rows, key=lambda r: r["ws"] + r["ls"])
+    W, L = r["winner"], r["loser"]
+    t = _pick([
+        "%s and %s combined for only %.2f points, the lowest of any matchup. %s took it %.2f to %.2f.",
+        "Not much offense here. %s and %s managed %.2f points between them, and %s got the win %.2f to %.2f.",
+    ], w, 3)
+    text = t % (W, L, r["ws"] + r["ls"], W, r["ws"], r["ls"])
+    lowm = min(sc, key=lambda m: sc[m])
+    if lowm in (W, L):
+        text += " %s had the lowest score of the week." % lowm
+    d = vs_avg(L)
+    if d <= -15:
+        text += " %s was %.1f points below their average." % (L, -d)
+    text += hist_line(lowm, False) if lowm in (W, L) else ""
+    entry("sappo", "Sappo matchup", "Lowest combined score of the week.", r, text)
+    return out
+
+
+def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, boxes=None):
     names = {int(k): v for k, v in cfg["teams"].items()}
     pay = cfg["payouts"]
     starts = [p["start"] for p in sorted(league["periods"], key=lambda p: p["week"])]
@@ -252,18 +443,42 @@ def compute(league, cfg, rules, draft_rows, history):
             d["record"] = rec_of[m]["wins"], rec_of[m]["losses"]
             d["record"] = "%d-%d" % d["record"]
             power.append(d)
+    # running record and scoring average after each completed week
+    state, run = {}, {m: dict(w=0, l=0, pts=0.0, n=0) for m in names.values()}
+    for w in weeks:
+        for g in by_week[w]:
+            for m, mine, theirs in ((names[g["home"]], g["home_score"], g["away_score"]),
+                                    (names[g["away"]], g["away_score"], g["home_score"])):
+                run[m]["pts"] += mine; run[m]["n"] += 1
+                if w <= reg:
+                    run[m]["w"] += mine > theirs; run[m]["l"] += mine < theirs
+        state[w] = {m: dict(w=v["w"], l=v["l"], avg=(v["pts"] / v["n"] if v["n"] else 0.0)) for m, v in run.items()}
+    hall = hall_of(cfg, league, hist or {}, seasons or {}, {int(k): v for k, v in cfg["teams"].items()})
+    ek = hall["era_key"](league["season"])
+    era_scores = [r[3] for r in hall["scores"] if hall["era_key"](r[0]) == ek]
+    era_name = next(e["name"] for e in hall["eras"] if e["key"] == ek)
+    def hall_ctx(score, high):
+        if not hall["ready"]:
+            return None
+        k = 1 + sum(1 for v in era_scores if (v > score if high else v < score))
+        return k, era_name
+    inv = {v: k for k, v in names.items()}
+    box_index = {(b["week"], frozenset(int(t) for t in b["teams"])): b for b in (boxes or {}).values()}
+    def box_for(w, W, L):
+        b = box_index.get((w, frozenset((inv[W], inv[L]))))
+        return (b["teams"][str(inv[W])], b["teams"][str(inv[L])]) if b else None
     recaps = []
     for i, w in enumerate(weeks):
         pn = power_table(i + 1, weeks, by_week, names, reg)
         pp = power_table(i, weeks, by_week, names, reg) if i else None
-        recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"]))
+        recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"], state[w], hall_ctx, box_for))
     recaps.reverse()
 
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps,
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")},
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
-        meta=dict(regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
+        meta=dict(firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     return data, history
 
@@ -283,12 +498,15 @@ def load_inputs(root=ROOT):
         draft = list(csv.DictReader(f))
     hp = root / "data" / "history.json"
     history = json.loads(hp.read_text()) if hp.exists() else {}
-    return cfg, league, rules, draft, history
+    def opt(name):
+        pth = root / "data" / name
+        return json.loads(pth.read_text()) if pth.exists() else {}
+    return cfg, league, rules, draft, history, opt("scores_history.json"), opt("seasons.json"), opt("boxscores.json")
 
 
 def main():
-    cfg, league, rules, draft, history = load_inputs()
-    data, history = compute(league, cfg, rules, draft, history)
+    cfg, league, rules, draft, history, hist, seasons, boxes = load_inputs()
+    data, history = compute(league, cfg, rules, draft, history, hist, seasons, boxes)
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(render(data, ROOT / "templates" / "index.html"))

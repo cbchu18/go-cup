@@ -86,12 +86,36 @@ def fetch_all(cfg, fetch=get):
             "standings": standings, "games": games, "transactions": txs, "players": players}
 
 
+def fetch_boxscores(cfg, games, cache, fetch=get):
+    """Add a compact box score for each final game not in the cache. Returns (cache, notes)."""
+    base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    notes = []
+    for g in games:
+        if not g.get("final") or not g.get("id") or g["id"] in cache:
+            continue
+        try:
+            box = normalize.boxscore(fetch("FetchLeagueBoxscore", fantasy_game_id=g["id"], scoring_period=g["week"], **base))
+        except Exception as e:                      # one bad game should not stop the weekly update
+            notes.append("box score skipped for game %s: %s" % (g["id"], str(e)[:60]))
+            continue
+        box["week"] = g["week"]
+        cache[g["id"]] = box
+    return cache, notes
+
+
 def main():
     cfg = json.loads((ROOT / "config.json").read_text())
     cfg.setdefault("transactions_since", "%d-02-10" % cfg["season"])
     league = fetch_all(cfg)
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "data" / "league.json").write_text(json.dumps(league, separators=(",", ":")))
+    bp = ROOT / "data" / "boxscores.json"
+    cache = json.loads(bp.read_text()) if bp.exists() else {}
+    cache, notes = fetch_boxscores(cfg, league["games"], cache)
+    bp.write_text(json.dumps(cache, separators=(",", ":")))
+    print("Box scores saved: %d games (%d notes)" % (len(cache), len(notes)))
+    for n in notes[:10]:
+        print(n)
     print("Saved %d standings rows, %d games, %d transactions, %d players (current week %d)" % (
         len(league["standings"]), len(league["games"]), len(league["transactions"]),
         len(league["players"]), league["current_week"]))
