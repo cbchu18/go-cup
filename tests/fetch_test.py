@@ -66,3 +66,48 @@ def _missing_start_test():
 
 
 _missing_start_test()
+
+
+def _history_scores_test():
+    import fetch_history
+    fx = json.loads((ROOT / "tests" / "fixtures" / "scoreboard_14.json").read_text())
+    def fake(endpoint, **k):
+        assert endpoint == "FetchLeagueScoreboard"
+        if k["season"] == 2009:
+            raise RuntimeError("HTTP 404")
+        raw = dict(fx); raw["schedulePeriod"] = {"ordinal": k["scoring_period"]}
+        return raw
+    cfg = {"sport": "NFL", "league_id": 1}
+    out, notes = fetch_history.fetch_scores(cfg, {"2009": [], "2010": []}, fake)
+    assert "2009" not in out and notes, notes
+    wk = out["2010"]
+    assert len(wk) == 17 and len(wk["3"]) == 6 and len(wk["3"][0]) == 5, {k: len(v) for k, v in wk.items()}
+    print("history score fetch check passed")
+
+
+_history_scores_test()
+
+
+def _boxscore_test():
+    import normalize
+    raw = json.loads((ROOT / "tests" / "fixtures" / "boxscore.json").read_text())
+    b = normalize.boxscore(raw)
+    away, home = b["teams"]["678346"], b["teams"]["678487"]
+    assert away["waves"] == [113.8, 5.0, 0.0, 0.0] and abs(away["total"] - 118.8) < 0.01, away["waves"]
+    assert home["waves"] == [82.0, 0.0, 16.6, 0.0] and abs(home["total"] - 98.6) < 0.01, home["waves"]
+    assert away["optimum"] == 141.1 and home["optimum"] == 103.9
+    assert len(away["starters"]) == 9 and len(away["bench"]) == 5      # injured-reserve slot is ignored
+    calls = []
+    def fake(endpoint, **k):
+        calls.append(k["fantasy_game_id"])
+        if k["fantasy_game_id"] == "bad":
+            raise RuntimeError("HTTP 500")
+        return raw
+    games = [dict(id="58972512", week=14, final=True), dict(id="bad", week=14, final=True),
+             dict(id="x", week=15, final=False), dict(id="old", week=3, final=True)]
+    cache, notes = fetch_data.fetch_boxscores({"sport": "NFL", "league_id": 1}, games, {"old": {}}, fake)
+    assert set(cache) == {"old", "58972512"} and calls == ["58972512", "bad"] and len(notes) == 1, (cache.keys(), calls, notes)
+    print("box score checks passed")
+
+
+_boxscore_test()
