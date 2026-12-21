@@ -35,5 +35,8 @@
     "678966": "Wei M."
   },
   "final_places": null,
-  "transactions_since": "2026-02-10"
+  "transactions_since": "2026-02-10",
+  "former_managers": [
+  {"team_id": 678346, "name": "Patrick F.", "from": 2010, "to": 2014}
+]
 }
