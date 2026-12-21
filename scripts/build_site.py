@@ -8,10 +8,7 @@ Outputs: site/index.html, data/history.json (updated)
 import bisect, csv, json, sys
 import normalize
 import finals
-try:                      # the Wrapped add-on is optional
-    import wrapped
-except ImportError:
-    wrapped = None
+import keepers
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -751,8 +748,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
-    if wrapped and cfg.get("wrapped_live"):
-        data["wrapped"] = wrapped.build(league, cfg, names, boxes, draft_rows, tx_rows, {m: money[m]["payout"] for m in money}, cfg.get("injuries"))
+    data["keepers"] = keepers.build(cfg, names, boxes, draft_rows, tx_rows, cfg.get("injuries"))
     return data, history
 
 
