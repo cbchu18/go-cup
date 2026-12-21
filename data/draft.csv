@@ -1,0 +1,169 @@
+manager,pos,player,nfl,price
+James E.,QB,Joe Burrow,CIN,7
+James E.,RB,Kenneth Walker III,SEA,43
+James E.,RB,David Montgomery,HOU,15
+James E.,RB,Brian Robinson,ATL,2
+James E.,RB,MarShawn Lloyd,GB,7
+James E.,RB,Rico Dowdle,PIT,4
+James E.,WR,CeeDee Lamb,DAL,58
+James E.,WR,Drake London,ATL,41
+James E.,WR,Brian Thomas Jr,JAC,8
+James E.,WR,Michael Wilson,ARI,4
+James E.,WR,Jordan Addison,MIN,3
+James E.,TE,Kyle Pitts,ATL,2
+James E.,K,Jason Myers,SEA,2
+James E.,DEF,Houston,,3
+Wei M.,QB,Trevor Lawrence,JAX,3
+Wei M.,QB,Jared Goff,DET,1
+Wei M.,RB,De'Von Achane,MIA,31
+Wei M.,RB,Derrick Henry,BAL,70
+Wei M.,RB,Tyjae Spears,TEN,1
+Wei M.,RB,Tank Bigsby,PHI,1
+Wei M.,WR,A.J. Brown,NE,51
+Wei M.,WR,Malik Nabirs,NYG,36
+Wei M.,WR,Jakobi Meyers,JAX,1
+Wei M.,WR,Jalen Coker,CAR,1
+Wei M.,WR,Khalil Shakir,BUF,1
+Wei M.,TE,Hunter Henry,NE,1
+Wei M.,K,Harrison Butker,KC,1
+Wei M.,DEF,Detroit,,1
+Andy L.,QB,Justin Herbet,LAC,2
+Andy L.,RB,Omarion Hampton,LAC,58
+Andy L.,RB,Kyren Williams,LAR,45
+Andy L.,RB,Blake Corum,LAR,8
+Andy L.,RB,Alvin Kamara,NO,1
+Andy L.,WR,Tetairoa McMillan,CAR,19
+Andy L.,WR,Garrett Wilson,NYJ,24
+Andy L.,WR,Marvin Harrison Jr,ARI,6
+Andy L.,WR,Denzel Boston,CLE,1
+Andy L.,WR,Terry McLaurin,WAS,11
+Andy L.,TE,Brock Bowers,LV,21
+Andy L.,TE,Kenyon Sadiq,NYJ,1
+Andy L.,K,Harrison Mevis,LAR,1
+Andy L.,DEF,New England,,2
+Ronnie S.,QB,Jalen Hurts,PHI,18
+Ronnie S.,RB,Christian McCaffrey,SF,65
+Ronnie S.,RB,Chubba Hubbard,CAR,3
+Ronnie S.,RB,Chris Rodriguez Jr,JAX,1
+Ronnie S.,RB,Jaylen Warren,PIT,8
+Ronnie S.,WR,Jameson Williams,DET,23
+Ronnie S.,WR,Zay Flowers,BAL,15
+Ronnie S.,WR,Justin Jefferson,MIN,56
+Ronnie S.,WR,Makai Lemon,PHI,2
+Ronnie S.,WR,Matthew Golden,GB,2
+Ronnie S.,TE,Dallas Goedert,PHI,1
+Ronnie S.,TE,Jake Ferguson,DAL,2
+Ronnie S.,K,Jake Bates,DET,1
+Ronnie S.,DEF,Pittsburgh,,1
+Calvin C.,QB,Malik Willis,MIA,1
+Calvin C.,QB,Brock Purdy,SF,1
+Calvin C.,RB,Jahmyr Gibbs,DET,90
+Calvin C.,RB,Parker Washingon,JAX,18
+Calvin C.,RB,Jonathan Brooks,CAR,5
+Calvin C.,WR,Nico Collins,HOU,31
+Calvin C.,WR,Tee Higgins,CIN,31
+Calvin C.,WR,Josh Downs,IND,3
+Calvin C.,WR,KC Concepcion,CLE,1
+Calvin C.,WR,De'Zhuan Stribling,SF,2
+Calvin C.,TE,Tucker Kraft,GB,9
+Calvin C.,TE,George Kittle,SF,4
+Calvin C.,K,Evan McPherson,CIN,1
+Calvin C.,DEF,Jacksonville,,2
+Stephen H.,QB,Dak Prescott,DAL,5
+Stephen H.,RB,Ashton Jeanty,LV,50
+Stephen H.,RB,Jadarian Price,SEA,28
+Stephen H.,RB,Jordan Mason,MIN,8
+Stephen H.,RB,Mike Washington,LV,5
+Stephen H.,WR,Puka Nacua,LAR,31
+Stephen H.,WR,Ladd McConkey,LAC,21
+Stephen H.,WR,Jaylen Waddle,DEN,31
+Stephen H.,WR,Tank Dell,HOU,1
+Stephen H.,WR,Jayden Reed,GB,3
+Stephen H.,WR,Caleb Douglas,MIA,1
+Stephen H.,TE,Isaiah Likely,NYG,3
+Stephen H.,K,Brandon Aubrey,DAL,5
+Stephen H.,DEF,Los Angeles Rams,,5
+Edward L.,QB,Drake Maye,NE,5
+Edward L.,RB,Chase Brown,CIN,23
+Edward L.,RB,Saquon Barkley,PHI,62
+Edward L.,RB,Jeremiyah Love,ARI,31
+Edward L.,RB,Kyle Monangai,CHI,3
+Edward L.,RB,Kaelon Black,SF,1
+Edward L.,RB,Tyler Allgeier,ARI,2
+Edward L.,RB,Kenny Gainwell,TB,1
+Edward L.,WR,Chris Olave,NO,19
+Edward L.,WR,DeVonta Smith,PHI,38
+Edward L.,WR,Davante Adams,LAR,10
+Edward L.,TE,Sam LaPorta,DET,3
+Edward L.,K,Chase McLaughlin,TB,1
+Edward L.,DEF,Los Angeles Chargers,,1
+Peter S.,QB,Josh Allen,BUF,41
+Peter S.,QB,Sam Darnold,SEA,1
+Peter S.,RB,James Cook,BUF,50
+Peter S.,RB,Cam Skattebo,NYG,17
+Peter S.,RB,J.K. Dobbins,DEN,5
+Peter S.,WR,Emeka Egbuka,TB,28
+Peter S.,WR,Rashee Rice,KC,37
+Peter S.,WR,Christian Watson,GB,12
+Peter S.,WR,DK Metcalf,PIT,3
+Peter S.,WR,Deebo Samuel,SF,1
+Peter S.,TE,Dalton Kincaid,BUF,1
+Peter S.,TE,T.J. Hockenson,MIN,1
+Peter S.,K,Cam Little,JAX,2
+Peter S.,DEF,Kansas City,,1
+Brian C.,QB,Kyler Murray,MIN,5
+Brian C.,QB,Bo Nix,,1
+Brian C.,RB,Bhayshul Tuten,JAX,11
+Brian C.,RB,Travis Etienne Jr,NO,26
+Brian C.,RB,D'Andrew Swift,CHI,29
+Brian C.,RB,Tony Pollard,TEN,5
+Brian C.,RB,Zach Charbonnet,SEA,3
+Brian C.,WR,Amon-Ra St. Brown,DET,61
+Brian C.,WR,DJ Moore,BUF,33
+Brian C.,WR,Wan'Dale Robinson,TEN,2
+Brian C.,WR,Romeo Doubs,NE,1
+Brian C.,TE,Tyler Warren,IND,15
+Brian C.,K,Cameron Dicker,LAC,3
+Brian C.,DEF,Denver,,5
+Tse L.,QB,Lamar Jackson,BAL,26
+Tse L.,QB,Caleb Williams,CHI,2
+Tse L.,RB,Breece Hall,NYJ,31
+Tse L.,RB,Rhamondre Stevenson,NE,12
+Tse L.,RB,Josh Jacobs,GB,4
+Tse L.,RB,TreVeyon Henderson,NE,6
+Tse L.,RB,RJ Harvey,DEN,6
+Tse L.,WR,Ja'Marr Chase,CIN,68
+Tse L.,WR,Rome Odunze,CHI,10
+Tse L.,WR,Mike Evans,SF,11
+Tse L.,WR,Carnell Tate,TEN,9
+Tse L.,TE,Colston Loveland,CHI,12
+Tse L.,K,Will Reichard,MIN,1
+Tse L.,DEF,Philadelphia,,2
+Shawn D.,QB,Matthew Stafford,LAR,1
+Shawn D.,QB,Jordan Love,GB,1
+Shawn D.,RB,Javonte Williams,DAL,12
+Shawn D.,RB,Jonathan Taylor,IND,82
+Shawn D.,RB,Aaron Jones,MIN,1
+Shawn D.,WR,Jaxon Smith-Njigba,SEA,42
+Shawn D.,WR,George Pickens,DAL,47
+Shawn D.,WR,Courtland Sutton,DEN,3
+Shawn D.,WR,Quentin Johnston,LAC,1
+Shawn D.,WR,Michael Pittman Jr,IND,2
+Shawn D.,TE,Travis Kelce,KC,1
+Shawn D.,TE,Harold Fannin Jr,CLE,1
+Shawn D.,K,Ka'imi Fairbairn,HOU,2
+Shawn D.,DEF,Seattle,,4
+Yitao L.,QB,Jayden Daniels,WAS,2
+Yitao L.,QB,Jaxson Dart,NYG,3
+Yitao L.,RB,Bijan Robinson,ATL,85
+Yitao L.,RB,Bucky Irving,TB,24
+Yitao L.,RB,Quinshion Judkins,CLE,7
+Yitao L.,RB,Jacory Croskey-Merritt,WAS,4
+Yitao L.,RB,Woody Marks,HOU,4
+Yitao L.,WR,Luther Burden,CHI,11
+Yitao L.,WR,Stefon Diggs,WAS,3
+Yitao L.,WR,Chris Godwin Jr,TB,7
+Yitao L.,WR,Alec Pierce,IND,2
+Yitao L.,TE,Trey McBride,ARI,44
+Yitao L.,K,Tyler Loop,BAL,1
+Yitao L.,DEF,Minnesota,,3

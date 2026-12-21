@@ -1,0 +1,101 @@
+"""Download league data from the public Fleaflicker API and save data/league.json.
+
+No login or password is needed: the league endpoints only take a league id.
+Run:  python scripts/fetch_data.py
+"""
+import json, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import normalize
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = "https://www.fleaflicker.com/api/"
+DELAY = 0.3          # seconds between requests, to be polite
+MAX_PAGES = 80
+
+
+def get(endpoint, **params):
+    url = BASE + endpoint + "?" + urllib.parse.urlencode(params)
+    last = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "go-cup-league-site/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            time.sleep(DELAY)
+            return data
+        except Exception as e:               # network hiccup or temporary server error
+            last = e
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError("Fleaflicker request failed: %s (%s)" % (url, last))
+
+
+def fetch_all(cfg, fetch=get):
+    base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    season = cfg["season"]
+
+    # standings, and a check that every team has a manager name in config.json
+    standings = normalize.standings(fetch("FetchLeagueStandings", season=season, **base))
+    known = {int(k) for k in cfg["teams"]}
+    missing = [s for s in standings if s["team_id"] not in known]
+    if missing:
+        raise SystemExit("config.json has no manager name for team(s): " +
+                         ", ".join("%s (id %s, owner %s)" % (m["name"], m["team_id"], m["owner"]) for m in missing))
+
+    # week boundaries and the current week come from any scoreboard response
+    first = fetch("FetchLeagueScoreboard", season=season, **base)
+    periods = normalize.periods(first)
+    current = next((p["week"] for p in periods if p["now"]), periods[-1]["week"])
+    games = []
+    for p in periods:
+        if p["week"] > current:
+            break
+        raw = first if first["schedulePeriod"]["ordinal"] == p["week"] else \
+            fetch("FetchLeagueScoreboard", season=season, scoring_period=p["week"], **base)
+        games += normalize.scoreboard(raw)
+
+    # transactions: newest first, 30 per page; stop at the start of this season
+    since = int(datetime.fromisoformat(cfg["transactions_since"]).replace(tzinfo=timezone.utc).timestamp() * 1000)
+    txs, offset = [], 0
+    for _ in range(MAX_PAGES):
+        raw = fetch("FetchLeagueTransactions", result_offset=offset, **base)
+        page = normalize.transactions(raw)
+        txs += [t for t in page if t["t"] >= since]
+        offset = raw.get("resultOffsetNext")
+        if not page or offset is None or any(t["t"] < since for t in page):
+            break
+
+    # players, best season total first, until each position has two rostered players
+    players, offset = [], 0
+    for _ in range(MAX_PAGES):
+        raw = fetch("FetchPlayerListing", sort="SORT_SEASON_TOTAL", sort_season=season,
+                    result_offset=offset, **base)
+        players += normalize.players(raw)
+        offset = raw.get("resultOffsetNext")
+        owned = {}
+        for p in players:
+            if p["owner"] in known:
+                owned[p["pos"]] = owned.get(p["pos"], 0) + 1
+        if all(owned.get(pos, 0) >= 2 for pos in ("QB", "RB", "WR", "TE", "K", "D/ST")) or offset is None:
+            break
+
+    return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "season": season, "current_week": current, "periods": periods,
+            "standings": standings, "games": games, "transactions": txs, "players": players}
+
+
+def main():
+    cfg = json.loads((ROOT / "config.json").read_text())
+    cfg.setdefault("transactions_since", "%d-02-10" % cfg["season"])
+    league = fetch_all(cfg)
+    (ROOT / "data").mkdir(exist_ok=True)
+    (ROOT / "data" / "league.json").write_text(json.dumps(league, separators=(",", ":")))
+    print("Saved %d standings rows, %d games, %d transactions, %d players (current week %d)" % (
+        len(league["standings"]), len(league["games"]), len(league["transactions"]),
+        len(league["players"]), league["current_week"]))
+
+
+if __name__ == "__main__":
+    main()

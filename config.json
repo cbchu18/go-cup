@@ -1,0 +1,39 @@
+{
+  "league_id": 95529,
+  "sport": "NFL",
+  "season": 2026,
+  "title": "Go Cup Football",
+  "dues": 300,
+  "base_pool": 2450,
+  "playoff_teams": 8,
+  "regular_season_weeks": 14,
+  "payouts": {
+    "weekly_high": 40,
+    "mvp": 40,
+    "position": 30,
+    "top_seed": 250,
+    "place_pct": [
+      0.6,
+      0.3,
+      0.1
+    ],
+    "trophy_plate": 2.5,
+    "transaction_fee": 1
+  },
+  "teams": {
+    "684786": "James E.",
+    "683975": "Calvin C.",
+    "678005": "Yitao L.",
+    "682011": "Shawn D.",
+    "679060": "Ronnie S.",
+    "678366": "Stephen H.",
+    "678053": "Brian C.",
+    "678487": "Tse L.",
+    "662708": "Andy L.",
+    "681277": "Peter S.",
+    "678346": "Edward L.",
+    "678966": "Wei M."
+  },
+  "final_places": null,
+  "transactions_since": "2026-02-10"
+}

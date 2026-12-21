@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go Cup fantasy football</title>
+<meta name="claude:search" content="A league hub for a 12-manager fantasy football league. Tabs show the money standings and projected payouts, weekly scores as a heat map, a searchable list of waiver and free agent transactions, the auction draft rosters with prices, position award leaders, and the league rules. Looks like a clean scoreboard in field green and gold. Also known as a fantasy league dashboard or season tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a scoreboard header over six tabs; each tab is scanned, with summary tiles first and detail below. */
+:root{
+  --bg:#f3f2ec; --surface:#ffffff; --ink:#15251d; --muted:#5b6a61; --line:#dbdacd;
+  --accent:#1f5a3d; --accent-soft:#e1eee5; --gold:#a8730f; --gold-soft:#f5e9cc;
+  --up:#1d7a45; --down:#b3392f;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1612; --surface:#15211b; --ink:#e8efe9; --muted:#97a79d; --line:#27382e;
+    --accent:#6fd09a; --accent-soft:#1b3326; --gold:#e3b24d; --gold-soft:#33290f;
+    --up:#56c887; --down:#ee7a6f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1612; --surface:#15211b; --ink:#e8efe9; --muted:#97a79d; --line:#27382e;
+  --accent:#6fd09a; --accent-soft:#1b3326; --gold:#e3b24d; --gold-soft:#33290f;
+  --up:#56c887; --down:#ee7a6f; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+header.top{background:var(--accent);color:#fff;padding:20px 16px 0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header.top{background:#17382a;color:#e8efe9}}
+:root[data-theme="dark"] header.top{background:#17382a;color:#e8efe9}
+.wrap{max-width:1040px;margin:0 auto}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:clamp(30px,6vw,44px);line-height:1;text-transform:uppercase}
+.brand .sub{font-family:var(--display);font-size:18px;font-weight:500;opacity:.85;letter-spacing:.04em;text-transform:uppercase}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:16px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{font:600 18px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:inherit;background:transparent;border:0;border-bottom:4px solid transparent;padding:12px 14px 10px;cursor:pointer;opacity:.78;white-space:nowrap}
+nav.tabs button:hover{opacity:1}
+nav.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#e8b84a}
+header.top :focus-visible{outline-color:#fff}
+
+main{padding:20px 16px 56px}
+section.panel[hidden]{display:none}
+.lede{color:var(--muted);margin:0 0 16px;max-width:65ch}
+h2.sec{font-size:24px;margin:28px 0 10px}
+h2.sec:first-child{margin-top:0}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile .k{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tile .v{font:700 30px/1.1 var(--display);margin-top:2px}
+.tile .s{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+
+/* leaderboard */
+.board{display:flex;flex-direction:column;gap:6px}
+.board details{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.board summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:10px 12px}
+.board summary::-webkit-details-marker{display:none}
+.rk{font:700 26px/1 var(--display);color:var(--muted);text-align:center}
+.board details:nth-child(-n+3) .rk{color:var(--gold)}
+.who{min-width:0}
+.who .nm{font-weight:600;overflow-wrap:anywhere}
+.who .rec{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chip{font-size:12px;font-weight:600;background:var(--gold-soft);color:var(--gold);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip.plain{background:var(--accent-soft);color:var(--accent)}
+.pay{text-align:right;font:700 26px/1 var(--display)}
+.pay.neg{color:var(--down)}
+.chg{text-align:right;font-size:14px;font-weight:600;min-width:62px}
+.chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.flat{color:var(--muted)}
+.bar{grid-column:2 / -1;height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar i.neg{background:var(--down)}
+.detail{padding:4px 14px 12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 18px}
+.detail div{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0;border-bottom:1px dotted var(--line)}
+.detail div span:last-child{font-weight:600}
+.detail .tot{border-bottom:0;font-weight:700}
+@media (max-width:420px){.pay{font-size:23px}.chg{min-width:52px}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{font-size:20px;margin-bottom:4px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card .big{font:700 28px/1.1 var(--display);color:var(--ink)}
+details.money{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0}
+details.money summary{cursor:pointer;padding:12px 14px;font:700 20px var(--display);letter-spacing:.02em}
+details.money ul{margin:0;padding:0 14px 14px 32px;display:grid;gap:6px}
+
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:600 14px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;font-weight:600;border-right:1px solid var(--line)}
+td.hi{outline:2px solid var(--gold);outline-offset:-2px;font-weight:700;border-radius:4px}
+td.avg{font-weight:600;border-left:1px solid var(--line)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.legend .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+
+/* transactions */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;gap:3px;flex:1 1 140px}
+.filters select,.filters input{font:16px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.txbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin-bottom:16px}
+.txbars button{display:grid;grid-template-columns:110px 1fr 28px;align-items:center;gap:8px;background:none;border:0;padding:3px 0;font:14px var(--body);color:var(--ink);cursor:pointer;text-align:left}
+.txbars button .t{height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+.txbars button .t i{display:block;height:100%;background:var(--accent)}
+.txbars button[aria-pressed="true"] span:first-child{font-weight:700;color:var(--accent)}
+.txbars button span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txbars button span:last-child{text-align:right;font-weight:600}
+.weekhead{font:700 20px var(--display);margin:18px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+.weekhead span{font:500 14px var(--body);color:var(--muted)}
+.txlist{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;font-size:15px}
+.tx:last-child{border-bottom:0}
+.tx .m{color:var(--muted);overflow-wrap:anywhere}
+.tx .p{font-weight:600;overflow-wrap:anywhere}
+.tag{font-size:12px;font-weight:600;text-align:center;border-radius:999px;padding:2px 0;background:var(--accent-soft);color:var(--accent)}
+.tag.fa{background:var(--gold-soft);color:var(--gold)}
+@media (max-width:520px){.tx{grid-template-columns:1fr 78px}.tx .m{grid-column:1;grid-row:2;font-size:13px}.tx .p{grid-column:1}.tx .tag{grid-column:2;grid-row:1 / span 2}}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.mostadded{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+
+/* draft */
+.team{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.team header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px;background:var(--accent-soft)}
+.team header h3{font-size:22px;color:var(--ink)}
+.team header span{font-size:14px;color:var(--muted)}
+.pl{display:grid;grid-template-columns:38px minmax(0,1fr) 44px;gap:8px;padding:5px 14px;font-size:15px;border-bottom:1px solid var(--line);align-items:baseline}
+.pl:last-child{border-bottom:0}
+.pl .pos{font:600 13px var(--display);letter-spacing:.06em;color:var(--muted)}
+.pl .pn{overflow-wrap:anywhere}
+.pl .pn small{color:var(--muted);margin-left:4px}
+.pl .pr{text-align:right;font-weight:600}
+.pl.top .pr{color:var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.ranklist{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 24px}
+.ranklist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px dotted var(--line);font-size:15px}
+.ranklist li b:first-child{color:var(--muted);font-family:var(--display);font-size:17px}
+.ranklist small{color:var(--muted)}
+
+/* rules */
+.rule-sec{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.rule-sec summary{cursor:pointer;padding:12px 14px;font:700 20px var(--display);letter-spacing:.03em;text-transform:uppercase}
+.rule-sec ul{margin:0;padding:0 14px 14px 32px;display:grid;gap:6px;max-width:75ch}
+footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Go Cup Football</h1><div class="sub" id="sub"></div></div>
+    <nav class="tabs" role="tablist" id="tabs" aria-label="Sections"></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel" id="p-standings" role="tabpanel" hidden></section>
+  <section class="panel" id="p-scores" role="tabpanel" hidden></section>
+  <section class="panel" id="p-transactions" role="tabpanel" hidden></section>
+  <section class="panel" id="p-draft" role="tabpanel" hidden></section>
+  <section class="panel" id="p-awards" role="tabpanel" hidden></section>
+  <section class="panel" id="p-rules" role="tabpanel" hidden></section>
+</main>
+<footer id="foot"></footer>
+
+<script>
+/*__DATA__*/
+</script>
+<script>
+(function(){
+"use strict";
+var D = DATA;
+var THROUGH = D.weeks.length;            // weeks of scores recorded
+var DUES = 300, POT_BASE = 2450;
+D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
+var TABS = [["standings","Standings"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["rules","Rules"]];
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
+function pts(n){return n.toFixed(2)}
+function first(n){return n.split(" ")[0]}
+
+/* ---------- header + tabs ---------- */
+document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
+var tabsEl = document.getElementById("tabs");
+tabsEl.innerHTML = TABS.map(function(t){return '<button role="tab" id="t-'+t[0]+'" aria-controls="p-'+t[0]+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join("");
+function show(id){
+  if(!TABS.some(function(t){return t[0]===id})) id="standings";
+  TABS.forEach(function(t){
+    document.getElementById("p-"+t[0]).hidden = t[0]!==id;
+    var b=document.getElementById("t-"+t[0]); b.setAttribute("aria-selected", String(t[0]===id));
+  });
+  try{ if(location.hash!=="#"+id) history.replaceState(null,"","#"+id) }catch(e){}
+  window.scrollTo(0,0);
+}
+tabsEl.addEventListener("click",function(e){var b=e.target.closest("button");if(b)show(b.dataset.tab)});
+window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
+
+/* ---------- derived numbers ---------- */
+var mgrs = D.teams.map(function(t){return t.name});
+var lastIdx = THROUGH-1;
+var lastScores = mgrs.map(function(m){return [m, D.scores[m][lastIdx]]}).sort(function(a,b){return b[1]-a[1]});
+var txTotal = D.tx.length;
+var posWon = {};
+["QB","RB","WR","TE","DEF","K"].forEach(function(p){ (posWon[D.pos[p].mgr]=posWon[D.pos[p].mgr]||[]).push(p) });
+function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
+
+/* ---------- STANDINGS ---------- */
+(function(){
+  var leader = D.teams[0], maxPay = Math.max.apply(null,D.teams.map(function(t){return Math.abs(t.payout)}));
+  var h = '<p class="lede">Teams in order of league standing, with projected winnings and the change since last week. Tap a manager to see where the money comes from.</p>';
+  h += '<div class="tiles">'+
+    '<div class="tile"><div class="k">Prize pot</div><div class="v num">'+money(D.teams.length*DUES)+'</div><div class="s">12 managers \u00D7 $300 dues</div></div>'+
+    '<div class="tile"><div class="k">Money leader</div><div class="v num">'+money(leader.payout)+'</div><div class="s">'+esc(leader.name)+'</div></div>'+
+    '<div class="tile"><div class="k">Week '+THROUGH+' high score</div><div class="v num">'+pts(lastScores[0][1])+'</div><div class="s">'+esc(lastScores[0][0])+'</div></div>'+
+    '<div class="tile"><div class="k">Transaction pool</div><div class="v num">'+money(txTotal)+'</div><div class="s">'+txTotal+' adds at $1 each</div></div>'+
+  '</div>';
+  h += '<h2 class="sec">Money standings</h2><div class="board">';
+  D.teams.forEach(function(t){
+    var chips = [];
+    var wh = highsFor(t.name); if(wh) chips.push('<span class="chip">Week high \u00D7'+wh+'</span>');
+    if(t.mvp>0) chips.push('<span class="chip">MVP</span>');
+    (posWon[t.name]||[]).forEach(function(p){ chips.push('<span class="chip">Top '+p+'</span>') });
+    if(t.seed>0) chips.push('<span class="chip">#1 seed</span>');
+    if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">Playoffs</span>');
+    if(t.place>0) chips.push('<span class="chip plain">Place payout</span>');
+    var chgCls = t.change>0.05?"up":(t.change<-0.05?"down":"flat");
+    var chgTxt = t.change>0.05?"\u25B2 "+money(t.change):(t.change<-0.05?"\u25BC "+money(Math.abs(t.change)):"\u2013 even");
+    var w = Math.max(2, Math.round(Math.abs(t.payout)/maxPay*100));
+    var rows = [
+      ["Weekly high scores", t.weekHigh],
+      ["Fantasy MVP", t.mvp],
+      ["Position leaders", t.pos],
+      ["Regular-season #1 seed", t.seed],
+      [t.place<0?"Trophy plate":"Projected place payout", t.place],
+      ["Transactions ("+t.tx+" \u00D7 $1)", -t.tx]
+    ];
+    h += '<details><summary>'+
+      '<span class="rk num">'+t.rank+'</span>'+
+      '<span class="who"><span class="nm">'+esc(t.name)+'</span><span class="rec num">'+esc(t.record)+' \u00B7 '+t.pf.toFixed(2)+' PF \u00B7 '+esc(t.team)+'</span><span class="chips">'+chips.join("")+'</span></span>'+
+      '<span class="pay num'+(t.payout<0?" neg":"")+'">'+money(t.payout)+'</span>'+
+      '<span class="chg num '+chgCls+'">'+chgTxt+'</span>'+
+      '<span class="bar"><i class="'+(t.payout<0?"neg":"")+'" style="width:'+w+'%"></i></span>'+
+    '</summary><div class="detail">'+
+      rows.map(function(r){return '<div><span>'+r[0]+'</span><span class="num">'+(r[1]===0?"\u2013":money(r[1]))+'</span></div>'}).join("")+
+      '<div class="tot"><span>Projected total</span><span class="num">'+money(t.payout)+'</span></div>'+
+    '</div></details>';
+  });
+  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.</p>';
+
+  var s = D.side;
+  h += '<h2 class="sec">Side bets</h2><div class="cards">'+
+    '<div class="card"><h3>Regular-season #1 seed</h3><div class="big">'+esc(s.seed)+'</div><p>Collects $250.</p></div>'+
+    '<div class="card"><h3>Biggest blowout</h3><div class="big num">'+pts(s.margin)+' pts</div><p>'+esc(s.victor)+' over '+esc(s.loser)+'. '+esc(first(s.loser))+' buys '+esc(first(s.victor))+'\u2019s draft dinner.</p></div>'+
+    '<div class="card"><h3>Lowest score</h3><div class="big num">'+pts(s.low)+'</div><p>'+esc(s.victim)+' pays for the commissioner\u2019s dinner.</p></div>'+
+  '</div>';
+
+  h += '<h2 class="sec">How the money works</h2><details class="money"><summary>Payout rules</summary><ul>'+
+    '<li><b>$40</b> to the highest-scoring team each week. Active for all teams in the playoff weeks.</li>'+
+    '<li><b>$40</b> to the fantasy MVP, the player with the most points.</li>'+
+    '<li><b>$30</b> to the top player at each position. If the MVP is at that position, the runner-up gets it.</li>'+
+    '<li><b>$250</b> to the regular-season #1 seed.</li>'+
+    '<li><b>1st place</b> gets $1,200 (60% of $2,450) plus 60% of the transaction pool. <b>2nd</b> gets $600 (30%) plus 30%. <b>3rd</b> gets $200 (10%) plus 10%.</li>'+
+    '<li>Every waiver or free agent add costs <b>$1</b> and goes into the pool. Trades are free.</li>'+
+    '<li>Four non-playoff teams each pay about $2.50 for the champion\u2019s trophy plate.</li>'+
+  '</ul></details>';
+  document.getElementById("p-standings").innerHTML = h;
+})();
+
+/* ---------- SCORES ---------- */
+(function(){
+  var rows = mgrs.map(function(m){
+    var s=D.scores[m], avg=s.reduce(function(a,b){return a+b},0)/s.length;
+    return {m:m,s:s,avg:avg,total:s.reduce(function(a,b){return a+b},0)};
+  }).sort(function(a,b){return b.avg-a.avg});
+  var lo=60, hi=175;
+  var h = '<p class="lede">Every manager\u2019s score for every week. Gold boxes mark the weekly high score. Managers are sorted by season average.</p>';
+  h += '<div class="scroll"><table><thead><tr><th>Manager</th>'+D.weeks.map(function(w,i){return '<th>W'+(i+1)+'</th>'}).join("")+'<th>Avg</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    h += '<tr><td>'+esc(r.m)+'</td>';
+    r.s.forEach(function(v,i){
+      var a = Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*0.6;
+      var isHigh = D.highs[i]===r.m;
+      h += '<td class="num'+(isHigh?" hi":"")+'" style="background:color-mix(in srgb,var(--accent) '+Math.round(a*100)+'%,transparent)">'+v.toFixed(1)+'</td>';
+    });
+    h += '<td class="num avg">'+r.avg.toFixed(1)+'</td></tr>';
+  });
+  var colAvg = D.weeks.map(function(w,i){return mgrs.reduce(function(a,m){return a+D.scores[m][i]},0)/mgrs.length});
+  h += '<tr><td>League average</td>'+colAvg.map(function(v){return '<td class="num">'+v.toFixed(1)+'</td>'}).join("")+'<td class="num avg">'+(colAvg.reduce(function(a,b){return a+b},0)/colAvg.length).toFixed(1)+'</td></tr>';
+  h += '</tbody></table></div>';
+  h += '<div class="legend"><span><i class="sw" style="background:color-mix(in srgb,var(--accent) 10%,transparent)"></i>Low score</span><span><i class="sw" style="background:color-mix(in srgb,var(--accent) 55%,transparent)"></i>High score</span><span><i class="sw" style="outline:2px solid var(--gold);outline-offset:-2px"></i>Week high</span></div>';
+
+  var all=[]; mgrs.forEach(function(m){D.scores[m].forEach(function(v,i){all.push({m:m,w:i+1,v:v})})});
+  var top=all.slice().sort(function(a,b){return b.v-a.v}).slice(0,3), low=all.slice().sort(function(a,b){return a.v-b.v}).slice(0,3);
+  function list(a){return '<ol class="ranklist" style="grid-template-columns:1fr">'+a.map(function(x,i){return '<li><b>'+(i+1)+'</b><span>'+esc(x.m)+' <small>week '+x.w+'</small></span><b class="num">'+pts(x.v)+'</b></li>'}).join("")+'</ol>'}
+  var bw = D.blow.map(function(v,i){return {v:v,w:i+1}}).sort(function(a,b){return b.v-a.v}).slice(0,3);
+  h += '<h2 class="sec">Season records</h2><div class="cards">'+
+    '<div class="card"><h3>Highest scores</h3>'+list(top)+'</div>'+
+    '<div class="card"><h3>Lowest scores</h3>'+list(low)+'</div>'+
+    '<div class="card"><h3>Biggest margins</h3><ol class="ranklist" style="grid-template-columns:1fr">'+bw.map(function(x,i){return '<li><b>'+(i+1)+'</b><span>Week '+x.w+'</span><b class="num">'+pts(x.v)+'</b></li>'}).join("")+'</ol></div>'+
+  '</div>';
+
+  h += '<h2 class="sec">Week-by-week winners</h2><div class="scroll"><table><thead><tr><th>Week</th><th style="text-align:left">High score</th><th>Score</th><th>Biggest margin</th></tr></thead><tbody>'+
+    D.weeks.map(function(w,i){var m=D.highs[i];return '<tr><td>Week '+(i+1)+'</td><td style="text-align:left">'+esc(m)+'</td><td class="num">'+pts(D.scores[m][i])+'</td><td class="num">'+pts(D.blow[i])+'</td></tr>'}).join("")+
+  '</tbody></table></div>';
+  document.getElementById("p-scores").innerHTML = h;
+})();
+
+/* ---------- TRANSACTIONS ---------- */
+(function(){
+  var weeksAll = Array.from(new Set(D.tx.map(function(r){return r[2]}))).sort(function(a,b){return b-a});
+  var counts = {}; D.tx.forEach(function(r){counts[r[0]]=(counts[r[0]]||0)+1});
+  var maxC = Math.max.apply(null,Object.keys(counts).map(function(k){return counts[k]}));
+  var byPlayer = {}; D.tx.forEach(function(r){byPlayer[r[3]]=(byPlayer[r[3]]||0)+1});
+  var most = Object.keys(byPlayer).filter(function(k){return byPlayer[k]>=4}).sort(function(a,b){return byPlayer[b]-byPlayer[a]||a.localeCompare(b)});
+  var state = {mgr:"", type:"", week:"", q:""};
+  var el = document.getElementById("p-transactions");
+  var h = '<p class="lede">Every waiver and free agent add this season. Each one adds $1 to the transaction pool.</p>'+
+    '<div class="txbars" id="txbars">'+Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]}).map(function(m){
+      return '<button type="button" data-m="'+esc(m)+'" aria-pressed="false"><span>'+esc(m)+'</span><span class="t"><i style="width:'+Math.round(counts[m]/maxC*100)+'%"></i></span><span class="num">'+counts[m]+'</span></button>'}).join("")+'</div>'+
+    '<div class="filters">'+
+      '<label for="f-mgr">Manager<select id="f-mgr"><option value="">All managers</option>'+mgrs.slice().sort().map(function(m){return '<option>'+esc(m)+'</option>'}).join("")+'</select></label>'+
+      '<label for="f-type">Type<select id="f-type"><option value="">All types</option><option>Waiver</option><option>Free Agent</option></select></label>'+
+      '<label for="f-week">Week<select id="f-week"><option value="">All weeks</option>'+weeksAll.map(function(w){return '<option value="'+w+'">Week '+w+'</option>'}).join("")+'</select></label>'+
+      '<label for="f-q">Player<input id="f-q" type="search" placeholder="Search a player or team" autocomplete="off"></label>'+
+    '</div>'+
+    '<div id="txcount" class="note" style="margin:0 0 4px"></div><div id="txout"></div>'+
+    '<h2 class="sec">Most-added players</h2><p class="note" style="margin:0 0 8px">Added four or more times this season.</p><div class="mostadded">'+
+      most.map(function(p){return '<span class="chip plain">'+esc(p)+' \u00D7'+byPlayer[p]+'</span>'}).join("")+'</div>';
+  el.innerHTML = h;
+  function render(){
+    var rows = D.tx.filter(function(r){
+      return (!state.mgr||r[0]===state.mgr)&&(!state.type||r[1]===state.type)&&(!state.week||String(r[2])===state.week)&&(!state.q||r[3].toLowerCase().indexOf(state.q.toLowerCase())>=0);
+    });
+    document.getElementById("txcount").textContent = "Showing "+rows.length+" of "+D.tx.length+" transactions";
+    if(!rows.length){document.getElementById("txout").innerHTML='<div class="txlist"><div class="empty">No transactions match. Clear a filter to see more.</div></div>';return}
+    var groups = {}; rows.forEach(function(r){(groups[r[2]]=groups[r[2]]||[]).push(r)});
+    document.getElementById("txout").innerHTML = Object.keys(groups).map(Number).sort(function(a,b){return b-a}).map(function(w){
+      return '<div class="weekhead">Week '+w+'<span>'+groups[w].length+' adds</span></div><div class="txlist">'+groups[w].map(function(r){
+        return '<div class="tx"><span class="p">'+esc(r[3])+'</span><span class="m">'+esc(r[0])+'</span><span class="tag'+(r[1]==="Waiver"?"":" fa")+'">'+esc(r[1])+'</span></div>'}).join("")+'</div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#txbars button"),function(b){b.setAttribute("aria-pressed",String(b.dataset.m===state.mgr))});
+  }
+  document.getElementById("f-mgr").addEventListener("change",function(e){state.mgr=e.target.value;render()});
+  document.getElementById("f-type").addEventListener("change",function(e){state.type=e.target.value;render()});
+  document.getElementById("f-week").addEventListener("change",function(e){state.week=e.target.value;render()});
+  document.getElementById("f-q").addEventListener("input",function(e){state.q=e.target.value.trim();render()});
+  document.getElementById("txbars").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    state.mgr = state.mgr===b.dataset.m ? "" : b.dataset.m;
+    document.getElementById("f-mgr").value = state.mgr; render();
+  });
+  render();
+})();
+
+/* ---------- DRAFT ---------- */
+(function(){
+  var order = ["QB","RB","WR","TE","K","DEF"];
+  function split(n,pos){
+    if(pos==="DEF") return [n,""];
+    var m = n.match(/^(.*\S)\s+([A-Z]{2,3})$/); return m ? [m[1],m[2]] : [n,""];
+  }
+  var all=[]; D.draft.forEach(function(t){t.players.forEach(function(p){all.push({m:t.mgr,n:p.name,pos:p.pos,price:p.price})})});
+  var topPicks = all.slice().sort(function(a,b){return b.price-a.price||a.n.localeCompare(b.n)}).slice(0,10);
+  var h = '<p class="lede">The 2026 auction. Every team started with a $200 budget and filled 14 roster spots.</p>';
+  h += '<h2 class="sec">Priciest picks</h2><ol class="ranklist">'+topPicks.map(function(p,i){var s=split(p.n,p.pos);return '<li><b>'+(i+1)+'</b><span>'+esc(s[0])+' <small>'+esc(p.m)+'</small></span><b class="num">$'+p.price+'</b></li>'}).join("")+'</ol>';
+  h += '<h2 class="sec">Rosters</h2><div class="grid2">';
+  D.draft.slice().sort(function(a,b){return mgrs.indexOf(a.mgr)-mgrs.indexOf(b.mgr)}).forEach(function(t){
+    var maxP = Math.max.apply(null,t.players.map(function(p){return p.price}));
+    var pl = t.players.slice().sort(function(a,b){return order.indexOf(a.pos)-order.indexOf(b.pos)||b.price-a.price});
+    h += '<div class="team"><header><h3>'+esc(t.mgr)+'</h3><span class="num">Spent $'+t.spent+(t.unused?' \u00B7 $'+t.unused+' left':'')+'</span></header>'+
+      pl.map(function(p){var s=split(p.name,p.pos);return '<div class="pl'+(p.price===maxP?' top':'')+'"><span class="pos">'+p.pos+'</span><span class="pn">'+esc(s[0])+(s[1]?'<small>'+s[1]+'</small>':'')+'</span><span class="pr num">$'+p.price+'</span></div>'}).join("")+'</div>';
+  });
+  h += '</div><p class="note">Gold marks each team\u2019s most expensive player. Teams are listed in money-standings order.</p>';
+  document.getElementById("p-draft").innerHTML = h;
+})();
+
+/* ---------- AWARDS ---------- */
+(function(){
+  var P=D.pos;
+  function rn(k){return P.mvp.pos===k ? esc(P.mvp.player)+" is the overall MVP, so this prize goes to the runner-up." : ""}
+  function card(label,key,prize,note){
+    var x=P[key];
+    return '<div class="card"><h3>'+label+'</h3><div class="big">'+esc(x.player)+'</div><p><b class="num">'+pts(x.pts)+' pts</b> \u00B7 '+esc(x.mgr)+'</p><p style="margin-top:6px">'+prize+(note?' '+note:'')+'</p></div>';
+  }
+  var h = '<p class="lede">Season-long leaders for the player awards. These pay out at the end of the season.</p>'+
+    '<h2 class="sec">Fantasy MVP</h2><div class="cards">'+card("Highest-scoring player","mvp","$40 to "+esc(P.mvp.mgr)+".","")+'</div>'+
+    '<h2 class="sec">Position leaders</h2><div class="cards">'+
+      card("Quarterback","QB","$30 to "+esc(P.QB.mgr)+".",rn("QB"))+
+      card("Running back","RB","$30 to "+esc(P.RB.mgr)+".",rn("RB"))+
+      card("Wide receiver","WR","$30 to "+esc(P.WR.mgr)+".",rn("WR"))+
+      card("Tight end","TE","$30 to "+esc(P.TE.mgr)+".",rn("TE"))+
+      card("Defense","DEF","$30 to "+esc(P.DEF.mgr)+".",rn("DEF"))+
+      card("Kicker","K","$30 to "+esc(P.K.mgr)+".",rn("K"))+
+    '</div>';
+  document.getElementById("p-awards").innerHTML = h;
+})();
+
+/* ---------- RULES ---------- */
+(function(){
+  var secs=[], cur=null;
+  D.rules.forEach(function(r){
+    if(r.charAt(0)!=="-"){ cur={t:r,items:[]}; secs.push(cur); }
+    else if(cur){ cur.items.push(r.replace(/^-\s*/,"")); }
+  });
+  secs = secs.filter(function(s){return s.items.length && s.t!=="PAYOUTS"});
+  var h = '<p class="lede">The league constitution. Payout rules are on the Standings tab.</p>';
+  secs.forEach(function(s,i){
+    h += '<details class="rule-sec"'+(i===0?" open":"")+'><summary>'+esc(s.t.toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase()}))+'</summary><ul>'+s.items.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></details>';
+  });
+  h += '<h2 class="sec">Next season</h2><div class="cards"><div class="card"><h3>Active in 2027</h3><p>Keeper value is $10 higher, whether the player came from the draft or from FAAB.</p></div></div>';
+  document.getElementById("p-rules").innerHTML = h;
+})();
+
+document.getElementById("foot").textContent = "Go Cup \u00B7 20 years running \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules";
+show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
