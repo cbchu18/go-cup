@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Go Cup fantasy football</title>
+<meta name="theme-color" content="#1f5a3d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5a3d'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='14' transform='rotate(-35 32 32)' fill='%238a4b2a'/%3E%3Cpath d='M20 44 44 20M28 36l4 4M33 31l4 4M38 26l4 4' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A league hub for a 12-manager fantasy football league. Tabs show the money standings and projected payouts, weekly scores as a heat map, a searchable list of waiver and free agent transactions, the auction draft rosters with prices, position award leaders, and the league rules. Looks like a clean scoreboard in field green and gold. Also known as a fantasy league dashboard or season tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,13 +54,46 @@ nav.tabs button:hover{opacity:1}
 nav.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#e8b84a}
 nav.tabs button{flex:1 1 auto;text-align:center}
 nav.tabs .sh{display:none}
+
+:root[data-theme="dark"] .wr-hero{background:#17382a}
+
+/* ---------- personality layer ---------- */
+header.top{position:relative;overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 56px,rgba(255,255,255,0) 56px 112px)}
+header.top::before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 28px);opacity:.35}
+header.top .wrap{position:relative}
+.brand h1{display:flex;align-items:center;gap:12px}
+.brand h1 svg{flex:none;width:clamp(36px,7vw,56px);height:auto;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25));transform:rotate(-8deg)}
+.brand .slogan{flex-basis:100%;font:500 15px var(--body);opacity:.85;margin-top:6px;letter-spacing:.01em}
+nav.tabs button .ic,nav.subtabs button .ic{margin-right:6px}
+nav.tabs button .ic{font-size:.9em}
+h2.sec .ic{margin-right:8px;font-size:.85em}
+.fieldline{height:10px;margin:-4px 0 14px;opacity:.5;
+  background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 24px)}
+.rk{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;border:2px solid var(--line);font-size:20px;background:var(--surface)}
+.board details:nth-child(1) summary .rk{background:var(--gold);color:#fff !important;border-color:var(--gold)}
+.board details:nth-child(2) summary .rk{background:#8d98a1;color:#fff !important;border-color:#8d98a1}
+.board details:nth-child(3) summary .rk{background:#a9642b;color:#fff !important;border-color:#a9642b}
+.goalline{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--accent);font:700 13px var(--body);letter-spacing:.14em;text-transform:uppercase}
+.goalline::before,.goalline::after{content:"";flex:1;height:0;border-top:3px dashed var(--accent);opacity:.55}
+.tile{position:relative;overflow:hidden;border-top:4px solid var(--accent)}
+.tile .k{display:flex;align-items:center;gap:6px}
+.card{border-left:4px solid var(--accent)}
+footer{border-top:3px dashed var(--line);margin:0 16px;padding:18px 0 32px}
+footer .fun{display:block;margin-top:6px;font-style:italic}
+@media (prefers-reduced-motion:no-preference){
+  .brand h1 svg{transition:transform .3s}
+  .brand h1:hover svg{transform:rotate(12deg) scale(1.08)}
+  .tile{transition:transform .12s}.tile:hover{transform:translateY(-2px)}
+}
 nav.subtabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
 nav.subtabs::-webkit-scrollbar{display:none}
 nav.subtabs[hidden]{display:none}
 nav.subtabs button{font:600 15px/1 var(--body);color:inherit;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;opacity:.85}
 nav.subtabs button:hover{opacity:1}
 nav.subtabs button[aria-selected="true"]{background:#e8b84a;color:#1b1b1b;opacity:1}
-@media (max-width:520px){nav.tabs .lg{display:none}nav.tabs .sh{display:inline}nav.tabs{gap:0}nav.tabs button{font-size:13px;padding:10px 3px 8px;letter-spacing:0;flex:1 1 0;min-width:0}}
+@media (max-width:520px){nav.subtabs{flex-wrap:wrap;overflow:visible}nav.subtabs button{padding:7px 12px;font-size:14px}nav.tabs .lg{display:none}nav.tabs .ic{display:block;margin:0 0 3px;font-size:18px}nav.tabs .sh{display:inline}nav.tabs{gap:0}nav.tabs button{font-size:13px;padding:10px 3px 8px;letter-spacing:0;flex:1 1 0;min-width:0}}
 header.top :focus-visible{outline-color:#fff}
 
 main{padding:20px 16px 56px}
@@ -251,7 +286,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>Go Cup Football</h1><div class="sub" id="sub"></div></div>
+    <div class="brand"><h1><svg viewBox="0 0 64 40" aria-hidden="true"><ellipse cx="32" cy="20" rx="30" ry="17" fill="#9a5530" stroke="#5f3118" stroke-width="2"/><path d="M12 8c6 3 10 8 10 12s-4 9-10 12M52 8c-6 3-10 8-10 12s4 9 10 12" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><path d="M22 20h20M26 15v10M32 15v10M38 15v10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span>Go Cup Football</span></h1><div class="sub" id="sub"></div><div class="slogan" id="tagline"></div></div>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
     <nav class="subtabs" role="tablist" id="subtabs" aria-label="Pages in this section"></nav>
   </div>
@@ -299,13 +334,14 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var GROUPS = [["week","This week|Week",[["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
-  ["teams","Teams",[["transactions","Transactions"],["charts","Charts"]]],
-  ["money","Money",[["awards","Awards"]]],
-  ["history","History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"]]],
-  ["info","League info|Info",[["draft","Draft"],["rules","Rules"]]]];
+var SUBIC = {"standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "rules": "\uD83D\uDCDC"};
+var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
+  ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"]]],
+  ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"]]],
+  ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"]]],
+  ["info","\uD83D\uDCCB|League info|Info",[["draft","Draft"],["rules","Rules"]]]];
 var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
-tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="lg">'+g[1].split("|")[0]+'</span><span class="sh">'+g[1].split("|").pop()+'</span></button>'}).join("");
+tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="ic">'+g[1].split("|")[0]+'</span><span class="lg">'+g[1].split("|")[1]+'</span><span class="sh">'+g[1].split("|")[2]+'</span></button>'}).join("");
 var curGroup = "week", lastIn = {};
 function groupOf(id){for(var i=0;i<GROUPS.length;i++){if(GROUPS[i][2].some(function(p){return p[0]===id}))return GROUPS[i]}return GROUPS[0]}
 function show(id){
@@ -314,7 +350,7 @@ function show(id){
   TABS.forEach(function(t){document.getElementById("p-"+t[0]).hidden = t[0]!==id});
   GROUPS.forEach(function(x){document.getElementById("g-"+x[0]).setAttribute("aria-selected", String(x[0]===g[0]))});
   subEl.hidden = g[2].length<2;
-  subEl.innerHTML = g[2].map(function(p){return '<button type="button" role="tab" data-tab="'+p[0]+'" aria-selected="'+(p[0]===id)+'">'+p[1]+'</button>'}).join("");
+  subEl.innerHTML = g[2].map(function(p){return '<button type="button" role="tab" data-tab="'+p[0]+'" aria-selected="'+(p[0]===id)+'"><span class="ic">'+(SUBIC[p[0]]||"")+'</span>'+p[1]+'</button>'}).join("");
   try{ if(location.hash!=="#"+id) history.replaceState(null,"","#"+id) }catch(e){}
   window.scrollTo(0,0);
 }
@@ -336,19 +372,19 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   var leader = D.teams[0], maxPay = Math.max.apply(null,D.teams.map(function(t){return Math.abs(t.payout)}));
   var h = '<p class="lede">Teams in order of league standing, with projected winnings and the change since last week. Tap a manager to see where the money comes from.</p>';
   h += '<div class="tiles">'+
-    '<div class="tile"><div class="k">Prize pot</div><div class="v num">'+money(D.teams.length*DUES)+'</div><div class="s">12 managers \u00D7 $300 dues</div></div>'+
-    '<div class="tile"><div class="k">Money leader</div><div class="v num">'+money(leader.payout)+'</div><div class="s">'+esc(leader.name)+'</div></div>'+
-    '<div class="tile"><div class="k">Week '+THROUGH+' high score</div><div class="v num">'+pts(lastScores[0][1])+'</div><div class="s">'+esc(lastScores[0][0])+'</div></div>'+
-    '<div class="tile"><div class="k">Transaction pool</div><div class="v num">'+money(txTotal)+'</div><div class="s">'+txTotal+' adds at $1 each</div></div>'+
+    '<div class="tile"><div class="k"><span>\uD83D\uDCB0</span>Prize pot</div><div class="v num">'+money(D.teams.length*DUES)+'</div><div class="s">12 managers \u00D7 $300 dues</div></div>'+
+    '<div class="tile"><div class="k"><span>\uD83D\uDC51</span>Money leader</div><div class="v num">'+money(leader.payout)+'</div><div class="s">'+esc(leader.name)+'</div></div>'+
+    '<div class="tile"><div class="k"><span>\uD83D\uDD25</span>Week '+THROUGH+' high score</div><div class="v num">'+pts(lastScores[0][1])+'</div><div class="s">'+esc(lastScores[0][0])+'</div></div>'+
+    '<div class="tile"><div class="k"><span>\uD83D\uDD04</span>Transaction pool</div><div class="v num">'+money(txTotal)+'</div><div class="s">'+txTotal+' adds at $1 each</div></div>'+
   '</div>';
   h += '<h2 class="sec">Money standings</h2><div class="board">';
   D.teams.forEach(function(t){
     var chips = [];
-    var wh = highsFor(t.name); if(wh) chips.push('<span class="chip">Week high \u00D7'+wh+'</span>');
-    if(t.mvp>0) chips.push('<span class="chip">MVP</span>');
+    var wh = highsFor(t.name); if(wh) chips.push('<span class="chip">\uD83D\uDD25 Week high \u00D7'+wh+'</span>');
+    if(t.mvp>0) chips.push('<span class="chip">\u2B50 MVP</span>');
     (posWon[t.name]||[]).forEach(function(p){ chips.push('<span class="chip">Top '+p+'</span>') });
-    if(t.seed>0) chips.push('<span class="chip">#1 seed</span>');
-    if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">Playoffs</span>');
+    if(t.seed>0) chips.push('<span class="chip">\uD83D\uDC51 #1 seed</span>');
+    if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">\uD83C\uDFC8 Playoffs</span>');
     if(t.place>0) chips.push('<span class="chip plain">Place payout</span>');
     var chgCls = t.change>0.05?"up":(t.change<-0.05?"down":"flat");
     var chgTxt = t.change>0.05?"\u25B2 "+money(t.change):(t.change<-0.05?"\u25BC "+money(Math.abs(t.change)):"\u2013 even");
@@ -371,6 +407,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       rows.map(function(r){return '<div><span>'+r[0]+'</span><span class="num">'+(r[1]===0?"\u2013":money(r[1]))+'</span></div>'}).join("")+
       '<div class="tot"><span>Projected total</span><span class="num">'+money(t.payout)+'</span></div>'+
     '</div></details>';
+    if(t.rank===D.meta.playoffTeams && t.rank<D.teams.length) h += '<div class="goalline">Playoff line</div>';
   });
   h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.'+(THROUGH>=D.meta.regularWeeks&&!D.meta.placesFinal?' The playoffs are on, so those place payouts are only a placeholder until the championship and third-place games are final.':'')+'</p>';
 
@@ -863,7 +900,18 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   document.getElementById("p-rules").innerHTML = h;
 })();
 
-document.getElementById("foot").textContent = "Go Cup \u00B7 season "+((D.meta.season||2026)-(D.meta.firstSeason||2010)+1)+" \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules";
+document.getElementById("tagline").textContent = "A kickers league. Questionable decisions since "+(D.meta.firstSeason||2010)+".";
+var SECIC = [[/money standings/i,"\uD83D\uDCB0"],[/side bets/i,"\uD83C\uDFB2"],[/how the money/i,"\uD83E\uDDFE"],[/season records/i,"\uD83D\uDCC8"],[/week-by-week/i,"\uD83D\uDCC5"],[/matchups/i,"\u2694\uFE0F"],
+  [/most-added/i,"\uD83D\uDD25"],[/priciest/i,"\uD83D\uDCB8"],[/rosters/i,"\uD83D\uDCCB"],[/fantasy mvp/i,"\u2B50"],[/position leaders/i,"\uD83E\uDD47"],[/hall of fame/i,"\uD83C\uDF1F"],[/wall of shame|sappo/i,"\uD83D\uDEBD"],
+  [/titles/i,"\uD83C\uDFC6"],[/champions/i,"\uD83D\uDC51"],[/all-time/i,"\uD83C\uDFDB\uFE0F"],[/brackets/i,"\uD83D\uDDC2\uFE0F"],[/consolation/i,"\uD83D\uDEDF"],[/every meeting/i,"\uD83E\uDD1D"],[/next season/i,"\uD83D\uDD2E"]];
+function dress(){
+  Array.prototype.forEach.call(document.querySelectorAll("h2.sec"),function(h){
+    if(h.dataset.dressed) return; h.dataset.dressed="1";
+    for(var i=0;i<SECIC.length;i++){ if(SECIC[i][0].test(h.textContent)){ var s=document.createElement("span"); s.className="ic"; s.textContent=SECIC[i][1]; h.insertBefore(s,h.firstChild); break } }
+  });
+}
+dress(); new MutationObserver(dress).observe(document.querySelector("main"),{childList:true,subtree:true});
+document.getElementById("foot").innerHTML = "Go Cup \u00B7 season "+((D.meta.season||2026)-(D.meta.firstSeason||2010)+1)+" \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules<span class='fun'>No kickers were harmed in the making of this site. \uD83E\uDDB5\uD83C\uDFC8</span>";
 show(location.hash.slice(1));
 })();
 </script>
