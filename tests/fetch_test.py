@@ -56,12 +56,12 @@ print("fetch/normalize checks passed:", len(out["games"]), "games,", len(out["tr
 
 def _missing_start_test():
     import normalize
-    raw = {"eligibleSchedulePeriods": [{"ordinal": 1}, {"ordinal": 2, "startEpochMilli": "1000"},
-                                      {"ordinal": 3}, {"ordinal": 4, "startEpochMilli": "9", "isNow": True}]}
+    raw = {"eligibleSchedulePeriods": [{"ordinal": 1}, {"ordinal": 2, "startEpochMilli": "1788861600000"},
+                                      {"ordinal": 3}, {"ordinal": 4, "startEpochMilli": "1789466400000", "isNow": True}]}
     p = normalize.periods(raw)
     assert [x["week"] for x in p] == [1, 2, 3, 4] and p[0]["start"] is None and p[3]["now"], p
     f = normalize.fill_starts(p)
-    assert f[0]["start"] == 1000 - 7 * 86400000 and f[2]["start"] == 1000 + 7 * 86400000, f
+    assert f[0]["start"] == 1788861600000 - 7 * 86400000 and f[2]["start"] == 1788861600000 + 7 * 86400000, f
     assert [x["start"] for x in normalize.fill_starts([{"week": 1, "start": None, "now": False}])] == [0]
     # transactions: a bid is read when present, absent otherwise
     tx = normalize.transactions({"items": [
@@ -130,3 +130,14 @@ def _boxscore_test():
 
 
 _boxscore_test()
+
+def _calendar_fallback_test():
+    import normalize, datetime as dt
+    p = normalize.fill_starts([{"week": w, "start": 0, "now": False} for w in (1, 2, 17)], 2026)
+    d = dt.datetime.fromtimestamp(p[0]["start"] / 1000, dt.timezone.utc)
+    assert (d.year, d.month, d.day, d.hour, d.weekday()) == (2026, 9, 8, 10, 1), d
+    assert p[1]["start"] - p[0]["start"] == 7 * 86400000 and p[0]["start"] == 1788861600000, p
+    print("calendar fallback check passed")
+
+
+_calendar_fallback_test()
