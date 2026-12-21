@@ -222,6 +222,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-draft" role="tabpanel" hidden></section>
   <section class="panel" id="p-awards" role="tabpanel" hidden></section>
   <section class="panel" id="p-history" role="tabpanel" hidden></section>
+  <section class="panel" id="p-alltime" role="tabpanel" hidden></section>
   <section class="panel" id="p-rules" role="tabpanel" hidden></section>
 </main>
 <footer id="foot"></footer>
@@ -244,7 +245,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["rules","Rules"]];
+var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -534,6 +535,25 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     el.querySelectorAll(".era button").forEach(function(b){b.addEventListener("click",function(){cur=b.dataset.k;draw()})});
   }
   draw();
+})();
+
+/* ---------- ALL-TIME ---------- */
+(function(){
+  var A = D.alltime, el = document.getElementById("p-alltime");
+  if(!A || !A.ready){ el.innerHTML = '<p class="note">Champions and all-time records appear once past seasons are loaded and a champions file is added.</p>'; return; }
+  var h = '<p class="lede">Every champion and each manager\u2019s regular-season record across completed seasons'+(A.through?' (through '+A.through+')':'')+'.</p>';
+  if(A.titles.length){
+    h += '<h2 class="sec">Titles</h2><div class="hl">'+A.titles.map(function(t,i){
+      return '<div class="it"><b>'+(i+1)+'</b><span>'+esc(t.mgr)+'<small>'+t.years.join(", ")+'</small></span><b class="num" style="font-size:18px;color:var(--ink)">'+t.count+'</b></div>'}).join("")+'</div>';
+    h += '<h2 class="sec">Champions by year</h2><div class="hl">'+A.champions.map(function(c){
+      return '<div class="it"><b></b><span>'+esc(c.mgr)+'</span><b class="num" style="font-size:16px;color:var(--ink)">'+c.season+'</b></div>'}).join("")+'</div>';
+  }
+  if(A.table.length){
+    h += '<h2 class="sec">All-time regular-season records</h2><div class="scroll"><table><thead><tr><th>Manager</th><th>Titles</th><th>Seasons</th><th>W-L-T</th><th>Win %</th><th>PF</th><th>PA</th></tr></thead><tbody>'+
+      A.table.map(function(r){
+        return '<tr><td>'+esc(r.mgr)+'</td><td class="num">'+r.titles+'</td><td class="num">'+r.seasons+'</td><td class="num">'+r.w+'-'+r.l+(r.t?'-'+r.t:'')+'</td><td class="num">'+(r.pct*100).toFixed(1)+'</td><td class="num">'+r.pf.toFixed(1)+'</td><td class="num">'+r.pa.toFixed(1)+'</td></tr>'}).join("")+'</tbody></table></div>';
+  }
+  el.innerHTML = h;
 })();
 
 /* ---------- RULES ---------- */
