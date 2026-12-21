@@ -194,6 +194,18 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .hl .it:last-child{border-bottom:0}
 .hl .it small{color:var(--muted);display:block}
 .hl .it b:first-child{font-family:var(--display);font-size:18px;color:var(--muted)}
+.bk{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.bk-rnd{display:flex;flex-direction:column;min-width:190px;flex:1}
+.bk-rnd h4{font:600 14px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.bk-gs{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.bk-g{display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:14px;overflow:hidden}
+.bk-t{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:4px 10px 0}
+.bk-r{display:flex;justify-content:space-between;gap:8px;padding:6px 10px}
+.bk-r+.bk-r{border-top:1px solid var(--line)}
+.bk-r.w{font-weight:700}
+.bk-r.l{color:var(--muted)}
+.brsum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.brsum span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
 .era{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .era button{font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
 .era button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -557,7 +569,28 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       A.table.map(function(r){
         return '<tr><td>'+esc(r.mgr)+'</td><td class="num">'+r.titles+'</td><td class="num">'+r.sappo+'</td><td class="num">'+r.seasons+'</td><td class="num">'+r.w+'-'+r.l+(r.t?'-'+r.t:'')+'</td><td class="num">'+(r.pct*100).toFixed(1)+'</td><td class="num">'+r.pf.toFixed(1)+'</td><td class="num">'+r.pa.toFixed(1)+'</td>'+(A.hasPlayoffs?'<td class="num">'+r.finals+'</td><td class="num">'+r.pow+'-'+r.pol+'</td>':'')+'</tr>'}).join("")+'</tbody></table></div>';
   }
+  var BR = A.brackets || [];
+  if(BR.length){
+    h += '<h2 class="sec">Season brackets</h2><div class="era" id="bryears"></div><div id="brout"></div>';
+  }
   el.innerHTML = h;
+  if(BR.length){
+    var by = BR[BR.length-1].season;
+    var rowc = function(c,s){return '<div class="bk-r '+(c.w===s?'w':(c.w?'l':''))+'"><span>'+esc(c[s].m)+'</span><span class="num">'+c[s].s.toFixed(2)+'</span></div>'};
+    var rounds = function(list){
+      return '<div class="bk">'+list.map(function(r){
+        return '<div class="bk-rnd"><h4>'+esc(r.label)+'</h4><div class="bk-gs">'+r.games.map(function(g,i){
+          return '<div class="bk-g">'+(r.tags[i]?'<span class="bk-t">'+esc(r.tags[i])+'</span>':'')+rowc(g,"a")+rowc(g,"b")+'</div>'}).join("")+'</div></div>'}).join("")+'</div>';
+    };
+    var drawBr = function(){
+      var b = BR.filter(function(x){return x.season===by})[0], r = b.result;
+      document.getElementById("bryears").innerHTML = BR.slice().reverse().map(function(x){return '<button type="button" data-y="'+x.season+'" aria-pressed="'+(x.season===by)+'">'+x.season+'</button>'}).join("");
+      var chips = [["Champion",r.champ],["Runner-up",r.runner],["Third",r.third],["Sappo",r.sappo]].filter(function(c){return c[1]}).map(function(c){return '<span><b>'+c[0]+'</b> '+esc(c[1])+'</span>'}).join("");
+      document.getElementById("brout").innerHTML = '<div class="brsum">'+chips+'</div>'+rounds(b.playoffs)+(b.consolation.length?'<h2 class="sec">Consolation</h2>'+rounds(b.consolation):'');
+      Array.prototype.forEach.call(document.querySelectorAll("#bryears button"),function(btn){btn.addEventListener("click",function(){by=+btn.dataset.y;drawBr()})});
+    };
+    drawBr();
+  }
 })();
 
 /* ---------- RULES ---------- */
