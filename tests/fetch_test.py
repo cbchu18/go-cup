@@ -78,10 +78,19 @@ def _history_scores_test():
         raw = dict(fx); raw["schedulePeriod"] = {"ordinal": k["scoring_period"]}
         return raw
     cfg = {"sport": "NFL", "league_id": 1}
-    out, notes = fetch_history.fetch_scores(cfg, {"2009": [], "2010": []}, fake)
+    out, notes = fetch_history.fetch_scores(cfg, {"2009": [], "2010": []}, fake, pause=0)
     assert "2009" not in out and notes, notes
     wk = out["2010"]
     assert len(wk) == 17 and len(wk["3"]) == 6 and len(wk["3"][0]) == 5, {k: len(v) for k, v in wk.items()}
+    # a re-run keeps weeks it already has and only fetches the missing ones
+    calls = []
+    def counting(endpoint, **k):
+        calls.append(k["scoring_period"])
+        return fake(endpoint, **k)
+    prior = {"2010": {str(w): [[1, 2, 100.0, 90.0, ""]] for w in range(1, 17)}}
+    out2, _ = fetch_history.fetch_scores(cfg, {"2010": []}, counting, existing=prior, pause=0)
+    assert set(calls) <= {1, 17, 18}, calls                   # only week 1 (to learn the weeks) and the empty ones
+    assert out2["2010"]["5"] == [[1, 2, 100.0, 90.0, ""]] and len(out2["2010"]) == 17
     print("history score fetch check passed")
 
 
