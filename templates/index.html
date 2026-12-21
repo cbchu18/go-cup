@@ -127,13 +127,15 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .weekhead{font:700 20px var(--display);margin:18px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
 .weekhead span{font:500 14px var(--body);color:var(--muted)}
 .txlist{background:var(--surface);border:1px solid var(--line);border-radius:10px}
-.tx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;font-size:15px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px 64px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;font-size:15px}
 .tx:last-child{border-bottom:0}
 .tx .m{color:var(--muted);overflow-wrap:anywhere}
 .tx .p{font-weight:600;overflow-wrap:anywhere}
 .tag{font-size:12px;font-weight:600;text-align:center;border-radius:999px;padding:2px 0;background:var(--accent-soft);color:var(--accent)}
 .tag.fa{background:var(--gold-soft);color:var(--gold)}
-@media (max-width:520px){.tx{grid-template-columns:1fr 78px}.tx .m{grid-column:1;grid-row:2;font-size:13px}.tx .p{grid-column:1}.tx .tag{grid-column:2;grid-row:1 / span 2}}
+.tx .bid{font:700 15px var(--body);text-align:right;font-variant-numeric:tabular-nums}.tx .bid.none{color:var(--muted);font-weight:400}.tx .pos{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}.tx .wk{display:none}
+.tx.flat .wk{display:inline;color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
+@media (max-width:520px){.tx{grid-template-columns:1fr 78px 52px}.tx .m{grid-column:1;grid-row:2;font-size:13px}.tx .p{grid-column:1}.tx .tag{grid-column:2;grid-row:1 / span 2}.tx .bid{grid-column:3;grid-row:1 / span 2}}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 .mostadded{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 
@@ -206,6 +208,25 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .bk-r.l{color:var(--muted)}
 .brsum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .brsum span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+/* series colors for highlighted managers (validated categorical slots 1-4) */
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
+:root[data-theme="dark"]{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}
+.pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pick button{font:600 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.pick button i{width:10px;height:10px;border-radius:50%;background:transparent;border:1.5px solid var(--line);display:inline-block}
+.pick button[aria-pressed="true"]{border-color:var(--ink)}
+.chartbox{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 8px;margin:0 0 6px;overflow-x:auto}
+.chartbox svg{display:block;font:12px var(--body)}
+.chartbox .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:3;display:none;white-space:nowrap}
+.chartbox .tip b{display:block;margin-bottom:2px}
+.chartbox .tip span.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.charthd{margin:20px 0 4px;font:600 20px var(--display);letter-spacing:.02em}
+details.tv{margin:0 0 6px;font-size:14px;color:var(--muted)}
+details.tv table{margin-top:6px}
+.vs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.vs select{font:600 16px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:150px}
+.h2hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
 .era{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .era button{font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
 .era button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -235,6 +256,8 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-awards" role="tabpanel" hidden></section>
   <section class="panel" id="p-history" role="tabpanel" hidden></section>
   <section class="panel" id="p-alltime" role="tabpanel" hidden></section>
+  <section class="panel" id="p-h2h" role="tabpanel" hidden></section>
+  <section class="panel" id="p-charts" role="tabpanel" hidden></section>
   <section class="panel" id="p-rules" role="tabpanel" hidden></section>
 </main>
 <footer id="foot"></footer>
@@ -257,7 +280,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["rules","Rules"]];
+var TABS = [["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["charts","Charts"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -442,43 +465,75 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
 
 /* ---------- TRANSACTIONS ---------- */
 (function(){
+  var BIDS = !!D.meta.txBids, POSL = {"D/ST":"DEF"};
+  var pos = function(r){return POSL[r[4]]||r[4]||""};
   var weeksAll = Array.from(new Set(D.tx.map(function(r){return r[2]}))).sort(function(a,b){return b-a});
+  var posAll = Array.from(new Set(D.tx.map(pos).filter(Boolean))).sort();
   var counts = {}; D.tx.forEach(function(r){counts[r[0]]=(counts[r[0]]||0)+1});
   var maxC = Math.max.apply(null,Object.keys(counts).map(function(k){return counts[k]}));
   var byPlayer = {}; D.tx.forEach(function(r){byPlayer[r[3]]=(byPlayer[r[3]]||0)+1});
   var most = Object.keys(byPlayer).filter(function(k){return byPlayer[k]>=4}).sort(function(a,b){return byPlayer[b]-byPlayer[a]||a.localeCompare(b)});
-  var state = {mgr:"", type:"", week:"", q:""};
+  var state = {mgr:"", type:"", week:"", pos:"", bid:"", q:"", sort:"new"};
   var el = document.getElementById("p-transactions");
-  var h = '<p class="lede">Every waiver and free agent add this season. Each one adds $1 to the transaction pool.</p>'+
+  var sorts = [["new","Newest first"],["old","Oldest first"]].concat(BIDS?[["bidhi","Highest bid"],["bidlo","Lowest bid"]]:[]).concat([["player","Player A\u2013Z"],["mgr","Manager A\u2013Z"],["pos","Position"]]);
+  var h = '<p class="lede">Every waiver and free agent add this season. Each one adds $1 to the transaction pool.'+(BIDS?' Waiver claims show the winning FAAB bid.':'')+'</p>'+
+    (BIDS?'':'<p class="note" style="margin:-8px 0 12px">Winning bid amounts will appear here once Fleaflicker includes them in its data.</p>')+
     '<div class="txbars" id="txbars">'+Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]}).map(function(m){
       return '<button type="button" data-m="'+esc(m)+'" aria-pressed="false"><span>'+esc(m)+'</span><span class="t"><i style="width:'+Math.round(counts[m]/maxC*100)+'%"></i></span><span class="num">'+counts[m]+'</span></button>'}).join("")+'</div>'+
     '<div class="filters">'+
       '<label for="f-mgr">Manager<select id="f-mgr"><option value="">All managers</option>'+mgrs.slice().sort().map(function(m){return '<option>'+esc(m)+'</option>'}).join("")+'</select></label>'+
       '<label for="f-type">Type<select id="f-type"><option value="">All types</option><option>Waiver</option><option>Free Agent</option></select></label>'+
       '<label for="f-week">Week<select id="f-week"><option value="">All weeks</option>'+weeksAll.map(function(w){return '<option value="'+w+'">Week '+w+'</option>'}).join("")+'</select></label>'+
+      '<label for="f-pos">Position<select id="f-pos"><option value="">All positions</option>'+posAll.map(function(p){return '<option>'+esc(p)+'</option>'}).join("")+'</select></label>'+
+      (BIDS?'<label for="f-bid">Winning bid<select id="f-bid"><option value="">Any</option><option value="1">$1 or more</option><option value="5">$5 or more</option><option value="10">$10 or more</option><option value="20">$20 or more</option><option value="0">Only $0 claims</option></select></label>':'')+
       '<label for="f-q">Player<input id="f-q" type="search" placeholder="Search a player or team" autocomplete="off"></label>'+
+      '<label for="f-sort">Sort by<select id="f-sort">'+sorts.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join("")+'</select></label>'+
     '</div>'+
-    '<div id="txcount" class="note" style="margin:0 0 4px"></div><div id="txout"></div>'+
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0 0 4px"><div id="txcount" class="note" style="margin:0"></div><button type="button" id="f-reset" class="chip plain" style="border:0;cursor:pointer">Reset</button></div><div id="txout"></div>'+
     '<h2 class="sec">Most-added players</h2><p class="note" style="margin:0 0 8px">Added four or more times this season.</p><div class="mostadded">'+
       most.map(function(p){return '<span class="chip plain">'+esc(p)+' \u00D7'+byPlayer[p]+'</span>'}).join("")+'</div>';
   el.innerHTML = h;
+  var order = {QB:0,RB:1,WR:2,TE:3,K:4,DEF:5};
+  function rowHtml(r,flat){
+    var bid = r[5];
+    return '<div class="tx'+(flat?' flat':'')+'"><span class="p">'+esc(r[3])+'<span class="pos">'+esc(pos(r))+'</span><span class="wk">Week '+r[2]+'</span></span><span class="m">'+esc(r[0])+'</span><span class="tag'+(r[1]==="Waiver"?"":" fa")+'">'+esc(r[1])+'</span>'+
+      (BIDS?(bid==null?'<span class="bid none">\u2014</span>':'<span class="bid">$'+bid+'</span>'):'')+'</div>';
+  }
   function render(){
     var rows = D.tx.filter(function(r){
-      return (!state.mgr||r[0]===state.mgr)&&(!state.type||r[1]===state.type)&&(!state.week||String(r[2])===state.week)&&(!state.q||r[3].toLowerCase().indexOf(state.q.toLowerCase())>=0);
+      return (!state.mgr||r[0]===state.mgr)&&(!state.type||r[1]===state.type)&&(!state.week||String(r[2])===state.week)&&(!state.pos||pos(r)===state.pos)&&
+        (!state.q||r[3].toLowerCase().indexOf(state.q.toLowerCase())>=0)&&
+        (state.bid===""||(state.bid==="0"?(r[1]==="Waiver"&&!r[5]):((r[5]||0)>=Number(state.bid))));
     });
-    document.getElementById("txcount").textContent = "Showing "+rows.length+" of "+D.tx.length+" transactions";
-    if(!rows.length){document.getElementById("txout").innerHTML='<div class="txlist"><div class="empty">No transactions match. Clear a filter to see more.</div></div>';return}
-    var groups = {}; rows.forEach(function(r){(groups[r[2]]=groups[r[2]]||[]).push(r)});
-    document.getElementById("txout").innerHTML = Object.keys(groups).map(Number).sort(function(a,b){return b-a}).map(function(w){
-      return '<div class="weekhead">Week '+w+'<span>'+groups[w].length+' adds</span></div><div class="txlist">'+groups[w].map(function(r){
-        return '<div class="tx"><span class="p">'+esc(r[3])+'</span><span class="m">'+esc(r[0])+'</span><span class="tag'+(r[1]==="Waiver"?"":" fa")+'">'+esc(r[1])+'</span></div>'}).join("")+'</div>';
-    }).join("");
+    var tot = rows.reduce(function(a,r){return a+(r[5]||0)},0);
+    document.getElementById("txcount").textContent = "Showing "+rows.length+" of "+D.tx.length+" transactions"+(BIDS&&tot?" \u00B7 $"+tot+" in winning bids":"");
+    var out = document.getElementById("txout");
+    if(!rows.length){out.innerHTML='<div class="txlist"><div class="empty">No transactions match. Clear a filter to see more.</div></div>';return}
+    var s = state.sort, cmp = {
+      player:function(a,b){return a[3].localeCompare(b[3])||b[6]-a[6]},
+      mgr:function(a,b){return a[0].localeCompare(b[0])||b[6]-a[6]},
+      pos:function(a,b){return (order[pos(a)]==null?9:order[pos(a)])-(order[pos(b)]==null?9:order[pos(b)])||a[3].localeCompare(b[3])},
+      bidhi:function(a,b){return (b[5]==null?-1:b[5])-(a[5]==null?-1:a[5])||b[6]-a[6]},
+      bidlo:function(a,b){return (a[5]==null?1e9:a[5])-(b[5]==null?1e9:b[5])||b[6]-a[6]}
+    }[s];
+    if(cmp){ out.innerHTML = '<div class="txlist">'+rows.slice().sort(cmp).map(function(r){return rowHtml(r,true)}).join("")+'</div>'; }
+    else {
+      var dir = s==="old"?1:-1, groups = {}; rows.forEach(function(r){(groups[r[2]]=groups[r[2]]||[]).push(r)});
+      out.innerHTML = Object.keys(groups).map(Number).sort(function(a,b){return dir*(a-b)}).map(function(w){
+        return '<div class="weekhead">Week '+w+'<span>'+groups[w].length+' adds</span></div><div class="txlist">'+groups[w].slice().sort(function(a,b){return dir*(a[6]-b[6])}).map(function(r){return rowHtml(r,false)}).join("")+'</div>';
+      }).join("");
+    }
     Array.prototype.forEach.call(document.querySelectorAll("#txbars button"),function(b){b.setAttribute("aria-pressed",String(b.dataset.m===state.mgr))});
   }
-  document.getElementById("f-mgr").addEventListener("change",function(e){state.mgr=e.target.value;render()});
-  document.getElementById("f-type").addEventListener("change",function(e){state.type=e.target.value;render()});
-  document.getElementById("f-week").addEventListener("change",function(e){state.week=e.target.value;render()});
+  [["f-mgr","mgr"],["f-type","type"],["f-week","week"],["f-pos","pos"],["f-bid","bid"],["f-sort","sort"]].forEach(function(p){
+    var n=document.getElementById(p[0]); if(n) n.addEventListener("change",function(e){state[p[1]]=e.target.value;render()});
+  });
   document.getElementById("f-q").addEventListener("input",function(e){state.q=e.target.value.trim();render()});
+  document.getElementById("f-reset").addEventListener("click",function(){
+    state={mgr:"",type:"",week:"",pos:"",bid:"",q:"",sort:"new"};
+    ["f-mgr","f-type","f-week","f-pos","f-bid","f-q"].forEach(function(id){var n=document.getElementById(id); if(n) n.value=""});
+    document.getElementById("f-sort").value="new"; render();
+  });
   document.getElementById("txbars").addEventListener("click",function(e){
     var b=e.target.closest("button"); if(!b) return;
     state.mgr = state.mgr===b.dataset.m ? "" : b.dataset.m;
@@ -591,6 +646,186 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     };
     drawBr();
   }
+})();
+
+/* ---------- HEAD TO HEAD ---------- */
+(function(){
+  var H = D.h2h, el = document.getElementById("p-h2h");
+  if(!H || !H.games.length){ el.innerHTML='<p class="note">Head-to-head records appear once past seasons are loaded.</p>'; return; }
+  var names = H.names.slice().sort(function(a,b){return a.localeCompare(b)});
+  var ia = names[0], ib = names[1];
+  var opts = function(sel){return names.map(function(n){return '<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join("")};
+  el.innerHTML = '<p class="lede">Pick any two managers to see how they have done against each other since '+(D.meta.firstSeason||2010)+', playoffs included. Managers are credited for the years they actually ran the team.</p>'+
+    '<div class="vs"><select id="h-a" aria-label="First manager">'+opts(ia)+'</select><b>vs</b><select id="h-b" aria-label="Second manager">'+opts(ib)+'</select><button type="button" id="h-sw" class="chip plain" style="border:0;cursor:pointer">Swap</button></div><div id="h-out"></div>';
+  function kind(f){return f==="x"?"Consolation":(f?"Playoffs":"Regular season")}
+  function label(f){return f==="c"?"Championship":(f==="t"?"Third place":kind(f))}
+  function draw(){
+    var A=ia,B=ib, out=document.getElementById("h-out");
+    if(A===B){ out.innerHTML='<p class="note">Pick two different managers.</p>'; return; }
+    var ai=H.names.indexOf(A), bi=H.names.indexOf(B), m=[];
+    H.games.forEach(function(g){
+      if(g[2]===ai&&g[3]===bi) m.push({y:g[0],w:g[1],a:g[4],b:g[5],f:g[6]});
+      else if(g[2]===bi&&g[3]===ai) m.push({y:g[0],w:g[1],a:g[5],b:g[4],f:g[6]});
+    });
+    if(!m.length){ out.innerHTML='<p class="note">'+esc(A)+' and '+esc(B)+' never played each other, for example because they ran the same team in different years.</p>'; return; }
+    var aw=0,bw=0,t=0,pa=0,pb=0,rec={};
+    m.forEach(function(g){
+      pa+=g.a; pb+=g.b; var k=kind(g.f); rec[k]=rec[k]||[0,0,0];
+      if(g.a>g.b){aw++;rec[k][0]++} else if(g.b>g.a){bw++;rec[k][1]++} else {t++;rec[k][2]++}
+    });
+    var bigA=null,bigB=null,close=null;
+    m.forEach(function(g){
+      var d=g.a-g.b;
+      if(d>0&&(!bigA||d>bigA.d)) bigA={d:d,g:g};
+      if(d<0&&(!bigB||-d>bigB.d)) bigB={d:-d,g:g};
+      if(d!==0&&(!close||Math.abs(d)<close.d)) close={d:Math.abs(d),g:g};
+    });
+    var last=m[m.length-1], run=0, who=null;
+    for(var i=m.length-1;i>=0;i--){ var g=m[i], w=g.a>g.b?A:(g.b>g.a?B:null); if(!w) break; if(who===null) who=w; if(w!==who) break; run++; }
+    var fmt=function(g){return g.y+' wk '+g.w+': '+g.a.toFixed(2)+'\u2013'+g.b.toFixed(2)};
+    var rs=function(k){var r=rec[k]; return r?(r[0]+'-'+r[1]+(r[2]?'-'+r[2]:'')):'\u2014'};
+    var n=m.length;
+    var tile=function(k,v,s){return '<div class="tile"><div class="k">'+k+'</div><div class="v num" style="font:700 22px var(--display)">'+v+'</div><div class="s">'+(s||"")+'</div></div>'};
+    var h='<div class="h2hgrid">'+
+      tile('Series',aw+'\u2013'+bw+(t?'\u2013'+t:''),aw>bw?esc(A)+' leads':(bw>aw?esc(B)+' leads':'Even'))+
+      tile('Meetings',n,'first '+m[0].y+', last '+last.y)+
+      tile('Regular season',rs('Regular season'),esc(A)+' record')+
+      tile('Playoffs',rs('Playoffs'),esc(A)+' record')+
+      tile('Current streak',who?esc(who):'\u2014',who?run+' game'+(run>1?'s':'')+' in a row':'Last game tied')+
+      tile('Avg score',(pa/n).toFixed(1)+' / '+(pb/n).toFixed(1),esc(A)+' / '+esc(B))+
+      '</div><div class="h2hgrid">'+
+      tile('Biggest win: '+esc(A),bigA?bigA.d.toFixed(1):'\u2014',bigA?fmt(bigA.g):'')+
+      tile('Biggest win: '+esc(B),bigB?bigB.d.toFixed(1):'\u2014',bigB?fmt(bigB.g):'')+
+      tile('Closest game',close?close.d.toFixed(2):'\u2014',close?fmt(close.g):'')+
+      '</div>';
+    h+='<h2 class="sec">Every meeting</h2><div class="scroll"><table><thead><tr><th>Season</th><th>Week</th><th>Type</th><th>'+esc(A)+'</th><th>'+esc(B)+'</th><th>Winner</th></tr></thead><tbody>'+
+      m.slice().reverse().map(function(g){var w=g.a>g.b?A:(g.b>g.a?B:'Tie');
+        return '<tr><td>'+g.y+'</td><td class="num">'+g.w+'</td><td>'+label(g.f)+'</td><td class="num">'+g.a.toFixed(2)+'</td><td class="num">'+g.b.toFixed(2)+'</td><td>'+esc(w)+'</td></tr>'}).join("")+'</tbody></table></div>';
+    out.innerHTML=h;
+  }
+  document.getElementById("h-a").addEventListener("change",function(e){ia=e.target.value;draw()});
+  document.getElementById("h-b").addEventListener("change",function(e){ib=e.target.value;draw()});
+  document.getElementById("h-sw").addEventListener("click",function(){var x=ia;ia=ib;ib=x;document.getElementById("h-a").value=ia;document.getElementById("h-b").value=ib;draw()});
+  draw();
+})();
+
+/* ---------- CHARTS ---------- */
+(function(){
+  var C = D.charts, el = document.getElementById("p-charts");
+  if(!C || !C.mgrs.length || !C.weeks.length){ el.innerHTML='<p class="note">Charts appear once scores are in.</p>'; return; }
+  var M=C.mgrs, W=C.weeks, RW=C.regWeeks, nR=RW.length;
+  var slots={};                                   // manager -> series slot 1-4 (kept while selected)
+  M.slice(0,3).forEach(function(m,i){slots[m]=i+1});
+  var col=function(m){return slots[m]?'var(--s'+slots[m]+')':null};
+  function pick(m){
+    if(slots[m]){ delete slots[m]; return; }
+    var used={}; Object.keys(slots).forEach(function(k){used[slots[k]]=1});
+    for(var s=1;s<=4;s++) if(!used[s]){ slots[m]=s; return; }
+  }
+  var short=function(n){return n};
+  el.innerHTML = '<p class="lede">Season charts through week '+W[W.length-1]+'. Pick up to four managers to highlight; everyone else stays gray. Hover a chart for the numbers.</p>'+
+    '<div class="pick" id="c-pick" role="group" aria-label="Highlight managers"></div>'+
+    '<h2 class="charthd">Standings race</h2><p class="note" style="margin:0 0 6px">Rank after each regular-season week (record, then points). Top is first place.</p><div class="chartbox" id="c-race"></div><details class="tv"><summary>Table view</summary><div id="c-race-t"></div></details>'+
+    '<h2 class="charthd">Weekly scores</h2><p class="note" style="margin:0 0 6px">Points each week. The dashed line is the league average. The full table is on the Scores tab.</p><div class="chartbox" id="c-score"></div>'+
+    '<h2 class="charthd">Consistency</h2><p class="note" style="margin:0 0 6px">Every weekly score as a dot, best average at the top. The tick is the season average. A wide spread means a boom-or-bust team.</p><div class="chartbox" id="c-cons"></div>'+
+    '<h2 class="charthd">Points left on the bench</h2><p class="note" style="margin:0 0 6px">Best possible lineup minus the lineup that was started, summed over the season. Lower is better. Coach rating is points scored divided by best possible.</p><div class="chartbox" id="c-eff"></div>';
+  var tipEl=function(box){var t=box.querySelector(".tip"); if(!t){t=document.createElement("div");t.className="tip";box.appendChild(t)} return t};
+  function ticks(lo,hi,step){var a=[];for(var v=Math.ceil(lo/step)*step;v<=hi;v+=step)a.push(v);return a}
+
+  function chips(){
+    document.getElementById("c-pick").innerHTML = M.map(function(m){
+      var c=col(m);
+      return '<button type="button" data-m="'+esc(m)+'" aria-pressed="'+(!!c)+'"><i style="'+(c?'background:'+c+';border-color:'+c:'')+'"></i>'+esc(m)+'</button>'}).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#c-pick button"),function(b){b.addEventListener("click",function(){pick(b.dataset.m);drawAll()})});
+  }
+
+  function lineChart(boxId, rows, xs, o){
+    var box=document.getElementById(boxId), w=760,h=o.h,ml=34,mr=o.mr,mt=14,mb=26,pw=w-ml-mr,ph=h-mt-mb;
+    var X=function(i){return ml+(xs.length<2?pw/2:i*pw/(xs.length-1))}, Y=o.y;
+    var g='';
+    o.grid.forEach(function(v){g+='<line x1="'+ml+'" x2="'+(w-mr)+'" y1="'+Y(v,mt,ph)+'" y2="'+Y(v,mt,ph)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(ml-6)+'" y="'+(Y(v,mt,ph)+4)+'" text-anchor="end" fill="var(--muted)">'+o.lab(v)+'</text>'});
+    xs.forEach(function(x,i){g+='<text x="'+X(i)+'" y="'+(h-8)+'" text-anchor="middle" fill="var(--muted)">'+x+'</text>'});
+    var order=M.map(function(_,i){return i}).sort(function(a,b){return (col(M[a])?1:0)-(col(M[b])?1:0)});
+    order.forEach(function(r){
+      var m=M[r], pts=[], s=rows[r], c=col(m);
+      for(var i=0;i<xs.length;i++){ if(s[i]!=null) pts.push([X(i),Y(s[i],mt,ph)]); }
+      if(!pts.length) return;
+      g+='<polyline fill="none" stroke="'+(c||'var(--muted)')+'" stroke-opacity="'+(c?1:.4)+'" stroke-width="'+(c?2.5:1.5)+'" stroke-linejoin="round" stroke-linecap="round" points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(" ")+'"/>';
+      if(c) g+='<circle cx="'+pts[pts.length-1][0]+'" cy="'+pts[pts.length-1][1]+'" r="4.5" fill="'+c+'" stroke="var(--surface)" stroke-width="2"/>';
+      if(o.endLabels){ var last=pts[pts.length-1]; g+='<text x="'+(last[0]+9)+'" y="'+(last[1]+4)+'" fill="'+(c?'var(--ink)':'var(--muted)')+'" font-weight="'+(c?700:400)+'">'+esc(short(m))+'</text>'; }
+    });
+    if(o.extra) g+=o.extra(X,mt,ph);
+    g+='<line id="'+boxId+'-x" x1="0" x2="0" y1="'+mt+'" y2="'+(mt+ph)+'" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>';
+    g+='<rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'" fill="transparent" id="'+boxId+'-hit"/>';
+    box.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="min-width:560px" role="img" aria-label="'+o.aria+'">'+g+'</svg>';
+    var svg=box.querySelector("svg"), hit=document.getElementById(boxId+"-hit"), xl=document.getElementById(boxId+"-x"), tip=tipEl(box);
+    function at(ev){
+      var r=svg.getBoundingClientRect(), sx=(ev.clientX-r.left)*w/r.width;
+      var i=Math.round((sx-ml)/(pw/Math.max(xs.length-1,1))); i=Math.max(0,Math.min(xs.length-1,i));
+      xl.setAttribute("x1",X(i)); xl.setAttribute("x2",X(i)); xl.style.display="";
+      tip.innerHTML=o.tip(i); tip.style.display="block";
+      var bx=box.getBoundingClientRect(), left=(r.left-bx.left)+X(i)*r.width/w+12;
+      tip.style.left=Math.min(left,box.clientWidth-tip.offsetWidth-4)+"px"; tip.style.top="10px";
+    }
+    hit.addEventListener("mousemove",at); hit.addEventListener("touchstart",function(e){at(e.touches[0])},{passive:true}); hit.addEventListener("touchmove",function(e){at(e.touches[0])},{passive:true});
+    hit.addEventListener("mouseleave",function(){xl.style.display="none";tip.style.display="none"});
+  }
+  var row=function(c,n,v){return '<div><span class="sw" style="background:'+(c||'var(--muted)')+'"></span>'+esc(n)+' <b style="display:inline">'+v+'</b></div>'};
+
+  function race(){
+    var rows=C.rank.map(function(r){return r.slice(0,nR)});
+    lineChart("c-race",rows,RW,{h:380,mr:104,endLabels:true,aria:"Rank by week for every manager",
+      grid:ticks(1,12,1),lab:function(v){return v},y:function(v,mt,ph){return mt+(v-1)*ph/11},
+      tip:function(i){
+        var idx=M.map(function(_,k){return k}).filter(function(k){return Object.keys(slots).length?!!slots[M[k]]:true}).sort(function(a,b){return C.rank[a][i]-C.rank[b][i]});
+        return '<b>Week '+RW[i]+'</b>'+idx.map(function(k){return row(col(M[k]),'#'+C.rank[k][i]+' '+M[k],C.rec[k][i])}).join("");
+      }});
+    var th='<div class="scroll"><table><thead><tr><th>Manager</th>'+RW.map(function(w){return '<th>W'+w+'</th>'}).join("")+'</tr></thead><tbody>'+M.map(function(m,k){return '<tr><td>'+esc(m)+'</td>'+C.rank[k].slice(0,nR).map(function(v){return '<td class="num">'+v+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>';
+    document.getElementById("c-race-t").innerHTML=th;
+  }
+  function scores(){
+    var all=[];C.score.forEach(function(r){r.forEach(function(v){if(v!=null)all.push(v)})});
+    var lo=Math.floor(Math.min.apply(null,all)/20)*20, hi=Math.ceil(Math.max.apply(null,all)/20)*20;
+    var avg=W.map(function(_,i){var v=C.score.map(function(r){return r[i]}).filter(function(x){return x!=null});return v.length?v.reduce(function(a,b){return a+b},0)/v.length:null});
+    lineChart("c-score",C.score,W,{h:340,mr:20,endLabels:false,aria:"Weekly points for every manager",
+      grid:ticks(lo,hi,20),lab:function(v){return v},y:function(v,mt,ph){return mt+(hi-v)*ph/(hi-lo)},
+      extra:function(X,mt,ph){var p=avg.map(function(v,i){return v==null?null:X(i).toFixed(1)+','+(mt+(hi-v)*ph/(hi-lo)).toFixed(1)}).filter(Boolean);return '<polyline fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4" points="'+p.join(" ")+'"/>'},
+      tip:function(i){
+        var vals=M.map(function(m,k){return [m,C.score[k][i]]}).filter(function(x){return x[1]!=null}).sort(function(a,b){return b[1]-a[1]});
+        var sel=vals.filter(function(x){return slots[x[0]]});
+        var h='<b>Week '+W[i]+'</b><div>League average <b style="display:inline">'+(avg[i]==null?'\u2014':avg[i].toFixed(1))+'</b></div>';
+        if(vals.length){h+='<div>High '+esc(vals[0][0])+' <b style="display:inline">'+vals[0][1].toFixed(2)+'</b></div><div>Low '+esc(vals[vals.length-1][0])+' <b style="display:inline">'+vals[vals.length-1][1].toFixed(2)+'</b></div>'}
+        return h+sel.map(function(x){return row(col(x[0]),x[0],x[1].toFixed(2))}).join("");
+      }});
+  }
+  function cons(){
+    var box=document.getElementById("c-cons"), rowsD=M.map(function(m,k){var v=C.score[k].filter(function(x){return x!=null});return {m:m,v:v,avg:v.length?v.reduce(function(a,b){return a+b},0)/v.length:0}}).sort(function(a,b){return b.avg-a.avg});
+    var all=[];rowsD.forEach(function(r){all=all.concat(r.v)});
+    var lo=Math.floor(Math.min.apply(null,all)/20)*20, hi=Math.ceil(Math.max.apply(null,all)/20)*20, w=760, ml=104, mr=16, rh=28, h=rowsD.length*rh+40, pw=w-ml-mr;
+    var X=function(v){return ml+(v-lo)*pw/(hi-lo)}, g='';
+    ticks(lo,hi,20).forEach(function(v){g+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="8" y2="'+(h-26)+'" stroke="var(--line)"/><text x="'+X(v)+'" y="'+(h-8)+'" text-anchor="middle" fill="var(--muted)">'+v+'</text>'});
+    rowsD.forEach(function(r,i){
+      var y=18+i*rh, c=col(r.m);
+      g+='<text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end" fill="var(--ink)" font-weight="'+(c?700:400)+'">'+esc(r.m)+'</text>';
+      r.v.forEach(function(v,j){g+='<circle cx="'+X(v).toFixed(1)+'" cy="'+y+'" r="4" fill="'+(c||'var(--muted)')+'" fill-opacity="'+(c?.95:.55)+'"><title>'+esc(r.m)+': '+v.toFixed(2)+'</title></circle>'});
+      g+='<line x1="'+X(r.avg).toFixed(1)+'" x2="'+X(r.avg).toFixed(1)+'" y1="'+(y-10)+'" y2="'+(y+10)+'" stroke="var(--ink)" stroke-width="2.5"/>';
+    });
+    box.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="min-width:560px" role="img" aria-label="Weekly score spread by manager">'+g+'</svg>';
+  }
+  function eff(){
+    var box=document.getElementById("c-eff"), E=(C.eff||[]).map(function(e){return {m:e.mgr,left:e.best-e.actual,pct:e.best?e.actual/e.best*100:0,n:e.n}}).sort(function(a,b){return b.left-a.left});
+    if(!E.length){box.innerHTML='<p class="note" style="padding:8px">Lineup data appears after the first full run with box scores.</p>';return}
+    var max=Math.max.apply(null,E.map(function(e){return e.left})), w=760, ml=104, mr=120, rh=30, h=E.length*rh+16, pw=w-ml-mr, g='';
+    E.forEach(function(e,i){
+      var y=8+i*rh, bw=Math.max(2,e.left/max*pw), c=col(e.m);
+      g+='<text x="'+(ml-8)+'" y="'+(y+rh/2+1)+'" text-anchor="end" fill="var(--ink)" font-weight="'+(c?700:400)+'">'+esc(e.m)+'</text>';
+      g+='<path d="M'+ml+' '+(y+4)+'h'+(bw-4)+'a4 4 0 0 1 4 4v'+(rh-16)+'a4 4 0 0 1 -4 4h-'+(bw-4)+'z" fill="'+(c||'var(--muted)')+'" fill-opacity="'+(c?1:.55)+'"><title>'+esc(e.m)+': '+e.left.toFixed(1)+' points left on the bench, coach rating '+e.pct.toFixed(1)+'%</title></path>';
+      g+='<text x="'+(ml+bw+8)+'" y="'+(y+rh/2+1)+'" fill="var(--ink)">'+e.left.toFixed(1)+' <tspan fill="var(--muted)">\u00B7 '+e.pct.toFixed(1)+'%</tspan></text>';
+    });
+    box.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="min-width:560px" role="img" aria-label="Points left on the bench by manager">'+g+'</svg>';
+  }
+  function drawAll(){chips();race();scores();cons();eff()}
+  drawAll();
 })();
 
 /* ---------- RULES ---------- */
