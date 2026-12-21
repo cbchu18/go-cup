@@ -7,6 +7,11 @@ Outputs: site/index.html, data/history.json (updated)
 """
 import bisect, csv, json, sys
 import normalize
+import finals
+try:                      # the Wrapped add-on is optional
+    import wrapped
+except ImportError:
+    wrapped = None
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -725,12 +730,29 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"], state[w], hall_ctx, box_for))
     recaps.reverse()
 
-    data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
+
+    # ---- home page extras
+    cur = league.get("current_week") or (weeks[-1] if weeks else 1)
+    kick = None
+    for b in (boxes or {}).values():
+        if weeks and b["week"] == weeks[-1]:
+            for tid, t in b["teams"].items():
+                for p_ in t.get("starters", []):
+                    if p_[1] == "K" and (kick is None or p_[2] > kick["pts"]):
+                        kick = dict(player=p_[0], pts=p_[2], mgr=names.get(int(tid), ""), week=b["week"])
+    slate = [dict(home=names[g["home"]], away=names[g["away"]], hs=g["home_score"], as_=g["away_score"], final=g["final"], flag=g.get("flag", ""))
+             for g in league["games"] if g["week"] == cur]
+    champ_, second_, third_, sappo_ = finals.finals(league["games"], names)
+    home = dict(current=cur, kicker=kick, slate=slate, champion=champ_, second=second_, third=third_, sappo=sappo_)
+
+    data = dict(home=home, teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
         pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
+    if wrapped and cfg.get("wrapped_live"):
+        data["wrapped"] = wrapped.build(league, cfg, names, boxes, draft_rows, tx_rows, {m: money[m]["payout"] for m in money}, cfg.get("injuries"))
     return data, history
 
 
@@ -758,6 +780,9 @@ def load_inputs(root=ROOT):
     sappo = opt("sappo.json")
     if sappo:
         cfg["sappo"] = sappo
+    inj = opt("injuries.json")
+    if inj:
+        cfg["injuries"] = inj
     return cfg, league, rules, draft, history, opt("scores_history.json"), opt("seasons.json"), opt("boxscores.json")
 
 
