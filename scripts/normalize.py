@@ -56,8 +56,10 @@ def scoreboard(raw):
             continue
         hs = _num((g.get("homeScore") or {}).get("score"), 0.0)
         as_ = _num((g.get("awayScore") or {}).get("score"), 0.0)
+        flag = ("c" if g.get("isChampionshipGame") else "t" if g.get("isThirdPlaceGame")
+                else "x" if g.get("isConsolation") else "p" if g.get("isPlayoffs") else "")
         games.append({"week": week, "id": str(g.get("id", "")), "home": home["id"], "away": away["id"],
-                      "home_score": hs, "away_score": as_,
+                      "home_score": hs, "away_score": as_, "flag": flag,
                       "final": bool(g.get("isFinalScore"))})
     return games
 

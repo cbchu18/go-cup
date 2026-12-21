@@ -159,7 +159,7 @@ def hall_of(cfg, league, hist, seasons, names):
     recs = []
     for y, weeks in (hist or {}).items():
         for w, games in weeks.items():
-            for h, a, hs, as_ in games:
+            for h, a, hs, as_, *_flag in games:
                 recs += [(int(y), int(w), h, hs), (int(y), int(w), a, as_)]
     for g in league["games"]:
         if g["final"]:
@@ -179,7 +179,7 @@ def hall_of(cfg, league, hist, seasons, names):
                 fame=fame, shame=shame, seasons=len(hist or {}) + 1, scores=recs, who=who, era_key=lambda y: era_of(y, eras))
 
 
-def alltime(cfg, hall, seasons):
+def alltime(cfg, hall, seasons, hist=None):
     """Champions list, title counts and all-time regular-season records by manager."""
     first = int(cfg.get("first_season", 2010))
     champs = {int(y): n for y, n in (cfg.get("champions") or {}).items() if int(y) >= first}
@@ -193,6 +193,28 @@ def alltime(cfg, hall, seasons):
             a = agg.setdefault(m, dict(mgr=m, seasons=0, w=0, l=0, t=0, pf=0.0, pa=0.0))
             a["seasons"] += 1; a["w"] += r["wins"]; a["l"] += r["losses"]; a["t"] += r["ties"]
             a["pf"] += r["pf"]; a["pa"] += r["pa"]
+    # playoff results from flagged games, when the scoreboard provides them
+    flags = {}
+    for y, weeks in (hist or {}).items():
+        if int(y) < first:
+            continue
+        for w, games in weeks.items():
+            for g in games:
+                if len(g) > 4 and g[4] in ("c", "t", "p"):
+                    flags.setdefault(int(y), []).append((int(w), g))
+    po = {}
+    finals = {}
+    for y, gl in flags.items():
+        for w, g in gl:
+            h, a, hs, as_, f = g
+            if f in ("c", "p"):
+                for tid, mine, theirs in ((h, hs, as_), (a, as_, hs)):
+                    m = who(tid, y)
+                    r = po.setdefault(m, dict(w=0, l=0))
+                    r["w" if mine > theirs else "l"] += mine != theirs
+            if f == "c":
+                win, lose = (h, a) if hs >= as_ else (a, h)
+                finals[y] = dict(champ=who(win, y), runner=who(lose, y))
     titles = {}
     for y, n in sorted(champs.items()):
         titles.setdefault(n, []).append(y)
@@ -202,11 +224,14 @@ def alltime(cfg, hall, seasons):
         g = a["w"] + a["l"] + a["t"]
         table.append(dict(mgr=a["mgr"], seasons=a["seasons"], w=a["w"], l=a["l"], t=a["t"],
                           pct=round((a["w"] + a["t"] / 2) / g, 3) if g else 0.0,
-                          pf=round(a["pf"], 2), pa=round(a["pa"], 2), titles=len(titles.get(a["mgr"], []))))
+                          pf=round(a["pf"], 2), pa=round(a["pa"], 2), titles=len(titles.get(a["mgr"], [])),
+                          pow=po.get(a["mgr"], dict(w=0, l=0))["w"], pol=po.get(a["mgr"], dict(w=0, l=0))["l"],
+                          finals=sum(1 for f in finals.values() if f["champ"] == a["mgr"] or f["runner"] == a["mgr"])))
     table.sort(key=lambda r: (-r["titles"], -r["pct"], -r["pf"]))
     through = max((int(y) for y in (seasons or {}) if int(y) >= first), default=None)
     return dict(ready=bool(champs or table), through=through,
-                champions=[dict(season=y, mgr=n) for y, n in sorted(champs.items(), reverse=True)],
+                hasPlayoffs=bool(po),
+                champions=[dict(season=y, mgr=n, runner=(finals.get(y) or {}).get("runner", "")) for y, n in sorted(champs.items(), reverse=True)],
                 titles=sorted([dict(mgr=n, count=len(v), years=v) for n, v in titles.items()], key=lambda r: (-r["count"], r["years"][0])),
                 table=table)
 
@@ -513,7 +538,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     recaps.reverse()
 
     data = dict(teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=alltime(cfg, hall, seasons or {}),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=alltime(cfg, hall, seasons or {}, hist or {}),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],

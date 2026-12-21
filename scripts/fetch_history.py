@@ -54,7 +54,7 @@ def fetch_scores(cfg, seasons, fetch=fetch_data.get):
                 notes.append("%s week %d: skipped (%s)" % (season, w, str(e)[:50]))
                 continue
             if games:
-                got[str(w)] = [[g["home"], g["away"], g["home_score"], g["away_score"]] for g in games]
+                got[str(w)] = [[g["home"], g["away"], g["home_score"], g["away_score"], g["flag"]] for g in games]
         out[season] = got
     return out, notes
 
@@ -79,6 +79,24 @@ def main():
     for y in sorted(scores):
         n = sum(len(g) for g in scores[y].values())
         print(y, "weeks with scores:", len(scores[y]), "games:", n)
+    champs = {}
+    cp = ROOT / "data" / "champions.json"
+    if cp.exists():
+        champs = json.loads(cp.read_text())
+    for y in sorted(scores):
+        tag = {}
+        for w, games in scores[y].items():
+            for g in games:
+                if len(g) > 4 and g[4]:
+                    tag[g[4]] = tag.get(g[4], 0) + 1
+        champ = [g for games in scores[y].values() for g in games if len(g) > 4 and g[4] == "c"]
+        if champ:
+            h, a, hs, as_ = champ[-1][:4]
+            win = h if hs >= as_ else a
+            print(y, "championship game winner:", cfg["teams"].get(str(win), "team %s" % win),
+                  "| your list:", champs.get(y, "-"))
+        else:
+            print(y, "no championship game flagged; flags seen:", tag or "none")
     for n in notes + snotes:
         print(n)
 
