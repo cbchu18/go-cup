@@ -116,6 +116,7 @@ def _boxscore_test():
     assert home["waves"] == [82.0, 0.0, 16.6, 0.0] and abs(home["total"] - 98.6) < 0.01, home["waves"]
     assert away["optimum"] == 141.1 and home["optimum"] == 103.9
     assert len(away["starters"]) == 9 and len(away["bench"]) == 5      # injured-reserve slot is ignored
+    assert away["ir"][0][2] == ["IR", "Hamstring", "OUT"] and any(r[3] == ["IRD", "Ankle", "OUT"] and r[4] == 1 for r in away["bench"]) and b["v"] == normalize.BOX_VERSION
     calls = []
     def fake(endpoint, **k):
         calls.append(k["fantasy_game_id"])
@@ -124,8 +125,11 @@ def _boxscore_test():
         return raw
     games = [dict(id="58972512", week=14, final=True), dict(id="bad", week=14, final=True),
              dict(id="x", week=15, final=False), dict(id="old", week=3, final=True)]
-    cache, notes = fetch_data.fetch_boxscores({"sport": "NFL", "league_id": 1}, games, {"old": {}}, fake)
+    cache, notes = fetch_data.fetch_boxscores({"sport": "NFL", "league_id": 1}, games, {"old": {"v": normalize.BOX_VERSION}}, fake)
     assert set(cache) == {"old", "58972512"} and calls == ["58972512", "bad"] and len(notes) == 1, (cache.keys(), calls, notes)
+    # a version-1 cached game is fetched again so it gains the injury fields
+    c2, n2 = fetch_data.fetch_boxscores({"sport": "NFL", "league_id": 1}, [dict(id="58972512", week=14, final=True)], {"58972512": {"id": "x"}}, fake)
+    assert c2["58972512"]["v"] == normalize.BOX_VERSION
     print("box score checks passed")
 
 
@@ -141,3 +145,4 @@ def _calendar_fallback_test():
 
 
 _calendar_fallback_test()
+
