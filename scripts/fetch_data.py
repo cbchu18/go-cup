@@ -99,7 +99,7 @@ def fetch_boxscores(cfg, games, cache, fetch=get):
     base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
     notes = []
     for g in games:
-        if not g.get("final") or not g.get("id") or g["id"] in cache:
+        if not g.get("final") or not g.get("id") or (g["id"] in cache and cache[g["id"]].get("v") == normalize.BOX_VERSION):
             continue
         try:
             box = normalize.boxscore(fetch("FetchLeagueBoxscore", fantasy_game_id=g["id"], scoring_period=g["week"], **base))

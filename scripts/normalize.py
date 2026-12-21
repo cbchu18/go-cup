@@ -138,34 +138,47 @@ def _pts(p):
     return float(((rg.get("pointsActual") or {}).get("value")) or 0.0), rg
 
 
+def _inj(pp):
+    """Fleaflicker's injury label for a player, or 0: [short label, body part, severity]."""
+    i = pp.get("injury") or {}
+    if not i:
+        return 0
+    return [i.get("typeAbbreviaition") or i.get("typeAbbreviation") or "", i.get("description", ""), i.get("severity", "")]
+
+
+BOX_VERSION = 2          # version 2 also keeps injury labels, bye flags and the injured-reserve list
+
+
 def boxscore(raw):
     g = raw["game"]
     ids = {"away": g["away"]["id"], "home": g["home"]["id"]}
-    teams = {i: dict(waves=[0.0, 0.0, 0.0, 0.0], total=0.0, optimum=0.0, starters=[], bench=[]) for i in ids.values()}
+    teams = {i: dict(waves=[0.0, 0.0, 0.0, 0.0], total=0.0, optimum=0.0, starters=[], bench=[], ir=[]) for i in ids.values()}
     for grp in raw.get("lineups", []):
         kind = grp.get("group")
-        if kind not in ("START", None):          # skip the injured-reserve group
-            continue
         for slot in grp.get("slots", []):
             for side, tid in ids.items():
                 p = slot.get(side)
                 if not p or not p.get("proPlayer"):
                     continue
-                pts, rg = _pts(p)
                 pp = p["proPlayer"]
+                if kind not in ("START", None):          # injured-reserve slots: no points, just who was stashed
+                    teams[tid]["ir"].append([pp.get("nameFull", ""), pp.get("position", ""), _inj(pp)])
+                    continue
+                pts, rg = _pts(p)
+                bye = 1 if (rg or {}).get("isBye") else 0
                 row = [pp.get("nameFull", ""), pp.get("position", ""), round(pts, 2)]
                 if kind == "START":
                     w = wave_of(rg["game"]["startTimeEpochMilli"]) if rg.get("game") else 0
                     if w:
                         teams[tid]["waves"][w - 1] += pts
                     teams[tid]["total"] += pts
-                    teams[tid]["starters"].append(row + [w])
+                    teams[tid]["starters"].append(row + [w, _inj(pp), bye])
                 else:
-                    teams[tid]["bench"].append(row)
+                    teams[tid]["bench"].append(row + [_inj(pp), bye])
     for side, key in (("away", "pointsAway"), ("home", "pointsHome")):
         opt = (((raw.get(key) or {}).get("total") or {}).get("optimum") or {}).get("value")
         teams[ids[side]]["optimum"] = float(opt or 0.0)
     for t in teams.values():
         t["waves"] = [round(x, 2) for x in t["waves"]]
         t["total"] = round(t["total"], 2)
-    return {"id": str(g.get("id", "")), "teams": {str(k): v for k, v in teams.items()}}
+    return {"id": str(g.get("id", "")), "v": BOX_VERSION, "teams": {str(k): v for k, v in teams.items()}}
