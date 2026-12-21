@@ -146,3 +146,28 @@ def _calendar_fallback_test():
 
 _calendar_fallback_test()
 
+
+def _keepers_test():
+    import keepers
+    names = {1: "Ann A.", 2: "Bob B."}
+    box = {"1": {"week": 1, "teams": {
+        "1": {"starters": [["Pat Aa", "QB", 20.0, 1, 0, 0], ["Ray Bb", "RB", 10.0, 1, 0, 0]], "bench": [["Cal Cc", "WR", 4.0, 0, 0]], "ir": []},
+        "2": {"starters": [["Dan Dd", "TE", 8.0, 1, 0, 0]], "bench": [["Eli Ee", "K", 6.0, 0, 0]], "ir": []}}}}
+    draft = [{"manager": "Ann A.", "pos": "QB", "player": "Pat Aa", "nfl": "X", "price": "20"},
+             {"manager": "Ann A.", "pos": "RB", "player": "Ray Bb", "nfl": "X", "price": "40"},
+             {"manager": "Bob B.", "pos": "TE", "player": "Dan Dd", "nfl": "X", "price": "3"}]
+    tx = [["Bob B.", "Waiver", 2, "Pat Aa", "QB", 5, 1], ["Ann A.", "Waiver", 3, "Dan Dd", "TE", 25, 2],
+          ["Ann A.", "Free Agent", 4, "Cal Cc", "WR", None, 3], ["Bob B.", "Waiver", 5, "Eli Ee", "K", 0, 4]]
+    k = keepers.build({}, names, box, draft, tx)
+    assert k["ready"] and k["limit"] == 2 and k["cap"] == 200
+    by = {r["name"]: r for t in k["teams"].values() for r in t["players"]}
+    assert (by["Pat Aa"]["value"], by["Pat Aa"]["price"]) == (20, 30)      # drafted higher than the later $5 bid
+    assert (by["Ray Bb"]["value"], by["Ray Bb"]["price"]) == (40, 50)      # an earlier keeper price carries forward
+    assert (by["Dan Dd"]["value"], by["Dan Dd"]["price"]) == (25, 35)      # a bigger winning bid on a drafted player wins
+    assert (by["Cal Cc"]["value"], by["Cal Cc"]["price"]) == (1, 11)       # undrafted pickup
+    assert (by["Eli Ee"]["value"], by["Eli Ee"]["price"]) == (1, 11)       # a $0 claim is still the $1 minimum
+    assert keepers.build({}, names, {}, draft, tx) == {"ready": False}
+    print("keeper checks passed")
+
+
+_keepers_test()
