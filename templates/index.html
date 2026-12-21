@@ -50,6 +50,15 @@ nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs button{font:600 18px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:inherit;background:transparent;border:0;border-bottom:4px solid transparent;padding:12px 14px 10px;cursor:pointer;opacity:.78;white-space:nowrap}
 nav.tabs button:hover{opacity:1}
 nav.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#e8b84a}
+nav.tabs button{flex:1 1 auto;text-align:center}
+nav.tabs .sh{display:none}
+nav.subtabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
+nav.subtabs::-webkit-scrollbar{display:none}
+nav.subtabs[hidden]{display:none}
+nav.subtabs button{font:600 15px/1 var(--body);color:inherit;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;opacity:.85}
+nav.subtabs button:hover{opacity:1}
+nav.subtabs button[aria-selected="true"]{background:#e8b84a;color:#1b1b1b;opacity:1}
+@media (max-width:520px){nav.tabs .lg{display:none}nav.tabs .sh{display:inline}nav.tabs{gap:0}nav.tabs button{font-size:13px;padding:10px 3px 8px;letter-spacing:0;flex:1 1 0;min-width:0}}
 header.top :focus-visible{outline-color:#fff}
 
 main{padding:20px 16px 56px}
@@ -243,7 +252,8 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 <header class="top">
   <div class="wrap">
     <div class="brand"><h1>Go Cup Football</h1><div class="sub" id="sub"></div></div>
-    <nav class="tabs" role="tablist" id="tabs" aria-label="Sections"></nav>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <nav class="subtabs" role="tablist" id="subtabs" aria-label="Pages in this section"></nav>
   </div>
 </header>
 <main class="wrap">
@@ -289,18 +299,27 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var tabsEl = document.getElementById("tabs");
-tabsEl.innerHTML = TABS.map(function(t){return '<button role="tab" id="t-'+t[0]+'" aria-controls="p-'+t[0]+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join("");
+var GROUPS = [["week","This week|Week",[["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
+  ["teams","Teams",[["transactions","Transactions"],["charts","Charts"]]],
+  ["money","Money",[["awards","Awards"]]],
+  ["history","History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"]]],
+  ["info","League info|Info",[["draft","Draft"],["rules","Rules"]]]];
+var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
+tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="lg">'+g[1].split("|")[0]+'</span><span class="sh">'+g[1].split("|").pop()+'</span></button>'}).join("");
+var curGroup = "week", lastIn = {};
+function groupOf(id){for(var i=0;i<GROUPS.length;i++){if(GROUPS[i][2].some(function(p){return p[0]===id}))return GROUPS[i]}return GROUPS[0]}
 function show(id){
   if(!TABS.some(function(t){return t[0]===id})) id="standings";
-  TABS.forEach(function(t){
-    document.getElementById("p-"+t[0]).hidden = t[0]!==id;
-    var b=document.getElementById("t-"+t[0]); b.setAttribute("aria-selected", String(t[0]===id));
-  });
+  var g = groupOf(id); curGroup = g[0]; lastIn[g[0]] = id;
+  TABS.forEach(function(t){document.getElementById("p-"+t[0]).hidden = t[0]!==id});
+  GROUPS.forEach(function(x){document.getElementById("g-"+x[0]).setAttribute("aria-selected", String(x[0]===g[0]))});
+  subEl.hidden = g[2].length<2;
+  subEl.innerHTML = g[2].map(function(p){return '<button type="button" role="tab" data-tab="'+p[0]+'" aria-selected="'+(p[0]===id)+'">'+p[1]+'</button>'}).join("");
   try{ if(location.hash!=="#"+id) history.replaceState(null,"","#"+id) }catch(e){}
   window.scrollTo(0,0);
 }
-tabsEl.addEventListener("click",function(e){var b=e.target.closest("button");if(b)show(b.dataset.tab)});
+tabsEl.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var g=GROUPS.filter(function(x){return x[0]===b.dataset.group})[0];show(lastIn[g[0]]||g[2][0][0])});
+subEl.addEventListener("click",function(e){var b=e.target.closest("button");if(b)show(b.dataset.tab)});
 window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
 
 /* ---------- derived numbers ---------- */
