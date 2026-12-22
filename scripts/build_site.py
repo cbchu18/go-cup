@@ -788,6 +788,9 @@ def load_inputs(root=ROOT):
     ld = opt("leaders.json")
     if ld:
         cfg["leaders"] = ld
+    arch = opt("archive.json")
+    if arch:
+        cfg["archive"] = arch
     inj = opt("injuries.json")
     if inj:
         cfg["injuries"] = inj
@@ -797,6 +800,7 @@ def load_inputs(root=ROOT):
 def main():
     cfg, league, rules, draft, history, hist, seasons, boxes = load_inputs()
     data, history = compute(league, cfg, rules, draft, history, hist, seasons, boxes)
+    data["archive"] = cfg.get("archive")
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(render(data, ROOT / "templates" / "index.html"))
