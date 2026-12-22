@@ -104,6 +104,11 @@ nav.tabs .sh{display:none}
 .pl-r .who{font-weight:700}
 .pl-r .px{font:700 18px var(--display);text-align:right}
 .pl-r small{display:block;font:600 12px var(--body);color:var(--muted)}
+.pl-rank{margin-top:10px;background:var(--gold-soft);border-radius:8px;padding:8px 10px;font-size:14px}
+.pl-rank summary{cursor:pointer;font-weight:600;margin-top:4px}
+.pl-h{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.pl-h small{display:block;font:600 12px var(--body);color:var(--muted)}
+.pl-h.now{font-weight:700}
 .kp-note{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
 .kp-top{display:grid;gap:8px;margin:0 0 6px}
 .kp-r{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
@@ -882,7 +887,17 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   function rn(k){return P.mvp.pos===k ? esc(P.mvp.player)+" is the overall MVP, so this prize goes to the runner-up." : ""}
   function card(label,key,prize,note){
     var x=P[key];
-    return '<div class="card"><h3>'+label+'</h3><div class="big">'+esc(x.player)+'</div><p><b class="num">'+pts(x.pts)+' pts</b> \u00B7 '+esc(x.mgr)+'</p><p style="margin-top:6px">'+prize+(note?' '+note:'')+'</p></div>';
+    return '<div class="card"><h3>'+label+'</h3><div class="big">'+esc(x.player)+'</div><p><b class="num">'+pts(x.pts)+' pts</b> \u00B7 '+esc(x.mgr)+'</p><p style="margin-top:6px">'+prize+(note?' '+note:'')+'</p>'+rank(key,"player")+'</div>';
+  }
+  var L=D.leaders;
+  function ord(n){var t=n%100;return n+(t>10&&t<14?"th":n%10===1?"st":n%10===2?"nd":n%10===3?"rd":"th")}
+  function rank(key,what){
+    var r=L&&L.ready&&L.pos[key]; if(!r) return "";
+    var me=r.top.filter(function(x){return x.now})[0], best=r.record;
+    var line = r.rank===1 ? "Best "+what+" season since "+L.first+" so far" : ord(r.rank)+"-best "+what+" season since "+L.first;
+    return '<div class="pl-rank"><b>'+line+'</b><details><summary>All-time top 5</summary>'+r.top.map(function(x,i){
+      return '<div class="pl-h'+(x.now?' now':'')+'"><span>'+(i+1)+'. '+esc(x.player)+'<small>'+x.season+' \u00B7 '+esc(x.mgr)+'</small></span><span class="num">'+pts(x.pts)+'</span></div>';
+    }).join("")+'</details></div>';
   }
   function race(label,key){
     var x=P[key], top=x.top||[];
@@ -890,9 +905,10 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       var paid = r.player===x.player;
       return '<div class="pl-r'+(paid?' paid':'')+'"><span class="n">'+(i+1)+'</span><span class="who">'+esc(r.player)+'<small>'+esc(r.mgr)+(paid?' \u00B7 $30':'')+'</small></span>'+
         '<span class="px">'+pts(r.pts)+'<small>'+(i?pts(top[0].pts-r.pts)+' behind':'leader')+'</small></span></div>';
-    }).join("")+(rn(key)?'<p style="margin-top:8px">'+rn(key)+'</p>':'')+'</div>';
+    }).join("")+(rn(key)?'<p style="margin-top:8px">'+rn(key)+'</p>':'')+rank(key,key==="DEF"?"defense":key==="K"?"kicker":key)+'</div>';
   }
   var h = '<p class="lede">Season-long leaders for the player awards. These pay out at the end of the season.</p>'+
+    (L&&L.ready?'<p class="lede">All-time ranks compare this season\u2019s totals so far with the full-season totals of every player on a league roster from '+L.first+' to '+L.last+', as Fleaflicker scored them. Scoring rules and season length have changed over the years.</p>':'')+
     '<h2 class="sec">Fantasy MVP</h2><div class="cards">'+card("Highest-scoring player","mvp","$40 to "+esc(P.mvp.mgr),"")+'</div>'+
     '<h2 class="sec">Position leaders</h2><div class="cards">'+
       race("Quarterback","QB")+race("Running back","RB")+race("Wide receiver","WR")+race("Tight end","TE")+race("Defense","DEF")+race("Kicker","K")+
