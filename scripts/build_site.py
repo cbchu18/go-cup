@@ -9,6 +9,7 @@ import bisect, csv, json, sys
 import normalize
 import finals
 import keepers
+import trades as tradebook
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -749,6 +750,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     data["keepers"] = keepers.build(cfg, names, boxes, draft_rows, tx_rows, cfg.get("injuries"))
+    data["trades"] = tradebook.build(cfg.get("trades"), hall["who"], hist, cfg.get("champions"), league)
     return data, history
 
 
@@ -776,6 +778,9 @@ def load_inputs(root=ROOT):
     sappo = opt("sappo.json")
     if sappo:
         cfg["sappo"] = sappo
+    tr = opt("trades.json")
+    if tr:
+        cfg["trades"] = tr
     inj = opt("injuries.json")
     if inj:
         cfg["injuries"] = inj
