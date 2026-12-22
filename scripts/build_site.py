@@ -634,6 +634,8 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         return {"player": p["name"], "mgr": names[p["owner"]], "pts": round(p["total"], 2)}
     pos_out = {"mvp": dict(card(mvp), pos=POS_LABEL.get(mvp["pos"], mvp["pos"]))}
     pos_out.update({k: card(v) for k, v in leaders.items()})
+    for pos in POS_ORDER:                # the three best at each position, for comparison
+        pos_out[POS_LABEL.get(pos, pos)]["top"] = [card(p) for p in owned if p["pos"] == pos][:3]
 
     # ---- money
     top_seed = next(m for m, r in rank_of.items() if r == 1)

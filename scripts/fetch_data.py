@@ -75,7 +75,7 @@ def fetch_all(cfg, fetch=get):
         if not page or offset is None or any(t["t"] < since for t in page):
             break
 
-    # players, best season total first, until each position has two rostered players
+    # players, best season total first, until each position has three rostered players
     players, offset = [], 0
     for _ in range(MAX_PAGES):
         raw = fetch("FetchPlayerListing", sort="SORT_SEASON_TOTAL", sort_season=season,
@@ -86,7 +86,7 @@ def fetch_all(cfg, fetch=get):
         for p in players:
             if p["owner"] in known:
                 owned[p["pos"]] = owned.get(p["pos"], 0) + 1
-        if all(owned.get(pos, 0) >= 2 for pos in ("QB", "RB", "WR", "TE", "K", "D/ST")) or offset is None:
+        if all(owned.get(pos, 0) >= 3 for pos in ("QB", "RB", "WR", "TE", "K", "D/ST")) or offset is None:
             break
 
     return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
