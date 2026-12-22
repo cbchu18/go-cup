@@ -184,6 +184,97 @@ def hall_of(cfg, league, hist, seasons, names):
                 fame=fame, shame=shame, seasons=len(hist or {}) + 1, scores=recs, who=who, era_key=lambda y: era_of(y, eras))
 
 
+def week_history(cfg, hall, hist, season, through):
+    """Facts about the coming week, drawn from earlier seasons. None once the season is over."""
+    reg, first, who = cfg["regular_season_weeks"], int(cfg.get("first_season", 2010)), hall["who"]
+    week = through + 1
+    if week > reg + 3 or not hist:
+        return None
+    games, rounds = [], {}          # every past game; playoff week -> round (3 final, 2 semifinal)
+    for y, wk in hist.items():
+        y = int(y)
+        if y < first or y >= season:
+            continue
+        po = sorted({int(w) for w, gl in wk.items() for g in gl if len(g) > 4 and g[4] in ("p", "c")})
+        for i, w in enumerate(po):
+            rounds[(y, w)] = 3 - (len(po) - 1 - i)
+        for w, gl in wk.items():
+            for g in gl:
+                if g[2] > 0 and g[3] > 0:
+                    a, b = (who(g[0], y), g[2]), (who(g[1], y), g[3])
+                    win, lose = (a, b) if a[1] >= b[1] else (b, a)
+                    games.append(dict(y=y, w=int(w), win=win[0], ws=win[1], lose=lose[0], ls=lose[1], flag=g[4] if len(g) > 4 else ""))
+    same = [g for g in games if g["w"] == week]
+    if not same:
+        return None
+    facts = []
+    def add(icon, title, text):
+        facts.append(dict(icon=icon, title=title, text=text))
+    def top(counter):
+        best = max(counter.values())
+        return " and ".join(sorted(m for m, v in counter.items() if v == best)), best
+    scores = [(g["ws"], g["win"], g["y"]) for g in same] + [(g["ls"], g["lose"], g["y"]) for g in same]
+    rnd = week - reg
+
+    # playoff history for this round, whatever week number it fell on
+    if rnd in (2, 3):
+        flag = ("p",) if rnd == 2 else ("c",)
+        pg = [g for g in games if rounds.get((g["y"], g["w"])) == rnd and g["flag"] in flag]
+        name = "semifinal" if rnd == 2 else "championship game"
+        if pg:
+            wins, apps = {}, {}
+            for g in pg:
+                wins[g["win"]] = wins.get(g["win"], 0) + 1
+                for m in (g["win"], g["lose"]):
+                    apps[m] = apps.get(m, 0) + 1
+            m, n = top(apps)
+            add("\U0001F3AF", "Regulars", "%s: %d %s appearances since %d, more than anyone else." % (m, n, name, first))
+            never = sorted(x for x, v in apps.items() if v >= 2 and not wins.get(x))
+            if never:
+                add("\U0001F9F1", "The wall", "%s: never won a %s, despite playing in more than one." % (" and ".join(never), name))
+            else:
+                m, n = top(wins)
+                add("\U0001F3C5", "Closer", "%s: %d %s wins, the most." % (m, n, name))
+            hi = max(pg, key=lambda g: g["ws"])
+            add("\U0001F680", "Biggest %s score" % name, "%s put up %.2f against %s in %d." % (hi["win"], hi["ws"], hi["lose"], hi["y"]))
+            close = min(pg, key=lambda g: g["ws"] - g["ls"])
+            add("\U0001F62E", "Closest %s" % name, "%s survived %s by %.2f in %d." % (close["win"], close["lose"], close["ws"] - close["ls"], close["y"]))
+
+    hi, lo = max(scores), min(scores)
+    used = any(hi[1] in f["text"] and "%.2f" % hi[0] in f["text"] for f in facts)
+    if not used:
+        add("\U0001F525", "Week %d record" % week, "%s scored %.2f in %d, the best week %d on record." % (hi[1], hi[0], hi[2], week))
+    add("\U0001F9CA", "Week %d low" % week, "%s managed just %.2f in %d." % (lo[1], lo[0], lo[2]))
+    blow = max(same, key=lambda g: g["ws"] - g["ls"])
+    add("\U0001F4A5", "Biggest beatdown", "%s beat %s by %.2f in week %d of %d." % (blow["win"], blow["lose"], blow["ws"] - blow["ls"], week, blow["y"]))
+    heart = max(same, key=lambda g: g["ls"])
+    add("\U0001F494", "Heartbreaker", "%s scored %.2f in %d and still lost to %s." % (heart["lose"], heart["ls"], heart["y"], heart["win"]))
+    ugly = min(same, key=lambda g: g["ws"])
+    add("\U0001F340", "Ugliest win", "%s won with only %.2f in %d." % (ugly["win"], ugly["ws"], ugly["y"]))
+    rec = {}
+    for g in same:
+        rec.setdefault(g["win"], [0, 0])[0] += 1
+        rec.setdefault(g["lose"], [0, 0])[1] += 1
+    reg_rec = {m: r for m, r in rec.items() if sum(r) >= 8}
+    if reg_rec:
+        pct = lambda m: reg_rec[m][0] / sum(reg_rec[m])
+        a, b = max(reg_rec, key=pct), min(reg_rec, key=pct)
+        add("\U0001F4C5", "Owns week %d" % week, "%s is %d-%d in week %d games." % (a, reg_rec[a][0], reg_rec[a][1], week))
+        add("\U0001F648", "Dreads week %d" % week, "%s is %d-%d in week %d games." % (b, reg_rec[b][0], reg_rec[b][1], week))
+    last = [s for s in scores if s[2] == season - 1]
+    if last:
+        s = max(last)
+        add("\u23EA", "One year ago", "%s led week %d of %d with %.2f." % (s[1], week, s[2], s[0]))
+    ten = [g for g in same if g["y"] == season - 10]
+    if ten:
+        g = max(ten, key=lambda g: g["ws"] - g["ls"])
+        add("\U0001F570\uFE0F", "Ten years ago", "In week %d of %d, %s beat %s %.2f to %.2f." % (week, g["y"], g["win"], g["lose"], g["ws"], g["ls"]))
+    # playoff weeks keep the round facts first; ten is plenty
+    for f in facts:
+        f["text"] = f["text"].replace("..", ".")
+    return dict(week=week, label={1: "Quarterfinals", 2: "Semifinals", 3: "Championship week"}.get(rnd, "Regular season"), facts=facts[:10])
+
+
 def alltime(cfg, hall, seasons, hist=None):
     """Champions list, title counts and all-time regular-season records by manager."""
     first = int(cfg.get("first_season", 2010))
@@ -788,7 +879,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     home = dict(current=cur, kicker=kick, slate=slate, champion=champ_, second=second_, third=third_, sappo=sappo_)
 
     data = dict(home=home, teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, powerHist=power_hist, poPower=po_power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, powerHist=power_hist, twih=week_history(cfg, hall, hist or {}, int(league["season"]), through), poPower=po_power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(txBids=bids_known, playoffsOn=playoffs_on, prizes=[round(p * place_pool, 2) for p in pay["place_pct"]], placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
