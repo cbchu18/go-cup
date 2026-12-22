@@ -299,9 +299,10 @@ def brackets(cfg, hall, seasons, hist, league):
 
         # playoffs: championship and third-place game share the last week
         pw = sorted({w for w, g in games if g[4] in ("p", "c", "t")})
+        done = any(g[4] == "c" for _, g in games)
         rounds_cards, tags = [], []
         for i, w in enumerate(pw):
-            if i == len(pw) - 1:
+            if done and i == len(pw) - 1:
                 rounds_cards.append([card(g) for ww, g in games if ww == w and g[4] == "c"])
                 tags.append("Championship")
             else:
@@ -313,7 +314,9 @@ def brackets(cfg, hall, seasons, hist, league):
             label = "Final" if i == len(pw) - 1 else ("Semifinals" if i == len(pw) - 2 else "Round %d" % (i + 1))
             gl = list(rounds_cards[i])
             tg = [tags[i]] * len(gl)
-            if i == len(pw) - 1:
+            if not done:
+                label = {1: "Quarterfinals", 2: "Semifinals"}.get(w - cfg["regular_season_weeks"], "Playoffs")
+            if done and i == len(pw) - 1:
                 for ww, g in games:
                     if ww == w and g[4] == "t":
                         gl.append(card(g)); tg.append("Third place")
@@ -337,7 +340,7 @@ def brackets(cfg, hall, seasons, hist, league):
                 cons[0]["games"] = sorted(cons[0]["games"], key=lambda c: pos.get(winner(c), pos.get(c["a"]["id"] if c["w"] == "b" else c["b"]["id"], 99)))
             prev = cards
         res = {}
-        if rounds and rounds[-1]["games"]:
+        if done and rounds and rounds[-1]["games"]:
             f = rounds[-1]["games"][0]
             if f["w"]:
                 res["champ"] = name_of(f, f["w"])
@@ -642,6 +645,21 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     top_seed = next(m for m, r in rank_of.items() if r == 1)
     place_pool = cfg["base_pool"] + pool
     final = cfg.get("final_places") or places_from_games(league, names)
+    # once the playoffs start, place money only counts when it is locked in
+    pg = [g for g in league["games"] if g["final"] and g.get("flag") == "p"]
+    playoffs_on = bool(pg) and not final
+    alive, finalists = set(), set()
+    if playoffs_on:
+        alive = {m for m, r in rank_of.items() if r <= cfg["playoff_teams"]}
+        for g in pg:
+            win, lose = (g["home"], g["away"]) if g["home_score"] >= g["away_score"] else (g["away"], g["home"])
+            alive.discard(names[lose])
+            if g["week"] == cfg["regular_season_weeks"] + 2:      # semifinal winner: second place or better
+                finalists.add(names[win])
+        semis_done = bool(finalists)
+        if semis_done:                                            # semifinal losers still play for third
+            third = {names[g["home"] if g["home_score"] < g["away_score"] else g["away"]]
+                     for g in pg if g["week"] == cfg["regular_season_weeks"] + 2}
     money = {}
     for m in names.values():
         wh = highs.count(m) * pay["weekly_high"]
@@ -649,7 +667,9 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         ps = sum(pay["position"] for k in leaders if pos_out[k]["mgr"] == m)
         sd = pay["top_seed"] if m == top_seed else 0
         r = rank_of[m]
-        if final:
+        if playoffs_on:
+            place_rank = 2 if m in finalists else None
+        elif final:
             place_rank = final.index(m) + 1 if m in final else None
         else:
             place_rank = r if r <= 3 else None
@@ -672,6 +692,8 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         rec = rec_of[m]
         teams_out.append(dict(rank=rank_of[m], name=m, dues=cfg["dues"], tx=tx_count[m],
             weekHigh=d["weekHigh"], mvp=d["mvp"], pos=d["pos"], seed=d["seed"], place=d["place"],
+            po=("" if not playoffs_on else "final" if m in finalists else "third" if finalists and m in third
+                else "alive" if m in alive else "out"),
             payout=d["payout"], prev=round(p0, 2), change=round(d["payout"] - p0, 2),
             record="%d-%d%s" % (rec["wins"], rec["losses"], ("-%d" % rec["ties"]) if rec.get("ties") else ""),
             pf=round(rec["pf"], 2), team=rec["name"]))
@@ -750,7 +772,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
-        meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
+        meta=dict(txBids=bids_known, playoffsOn=playoffs_on, prizes=[round(p * place_pool, 2) for p in pay["place_pct"]], placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     data["keepers"] = keepers.build(cfg, names, boxes, draft_rows, tx_rows, cfg.get("injuries"))
     data["leaders"] = leaderbook.build(cfg.get("leaders"), hall["who"], data["pos"], cfg["season"])
