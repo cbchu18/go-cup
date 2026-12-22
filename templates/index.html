@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Go Cup fantasy football</title>
 <meta name="theme-color" content="#1f5a3d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5a3d'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='14' transform='rotate(-35 32 32)' fill='%238a4b2a'/%3E%3Cpath d='M20 44 44 20M28 36l4 4M33 31l4 4M38 26l4 4' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
@@ -370,6 +371,15 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 .sappo-art svg{display:block;width:100%;height:auto}
 .sappo-art figcaption{padding:12px 14px;text-align:center;color:var(--muted)}
 .sappo-art figcaption b{color:var(--ink)}
+.spend{display:grid;gap:4px;margin-bottom:12px}
+.spend .row{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.spend .bar{display:flex;gap:2px;height:22px}
+.spend .bar span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#15251d;overflow:hidden}
+.spend .bar span:last-child{border-radius:0 4px 4px 0}
+.s0{background:#6ea8e8}.s1{background:#f2956b}.s2{background:#4cc79b}.s3{background:#b9bcb5}
+.keys{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:8px}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.more-btn{display:block;width:100%;font:600 16px var(--body);color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -394,6 +404,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-alltime" role="tabpanel" hidden></section>
   <section class="panel" id="p-h2h" role="tabpanel" hidden></section>
   <section class="panel" id="p-trades" role="tabpanel" hidden></section>
+  <section class="panel" id="p-drafts" role="tabpanel" hidden></section>
   <section class="panel" id="p-charts" role="tabpanel" hidden></section>
   <section class="panel" id="p-rules" role="tabpanel" hidden></section>
 </main>
@@ -417,7 +428,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["keepers","Keepers"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["trades","Trades"],["charts","Charts"],["rules","Rules"]];
+var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["keepers","Keepers"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["charts","Charts"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -426,14 +437,15 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "trades": "\uD83E\uDD1D", "rules": "\uD83D\uDCDC"};
+var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "trades": "\uD83E\uDD1D", "drafts": "\uD83D\uDDC3\uFE0F", "rules": "\uD83D\uDCDC"};
 var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["home","Home"],["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
   ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"]]],
   ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"]]],
-  ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"],["trades","Trades"]]],
+  ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"]]],
   ["info","\uD83D\uDCCB|League info|Info",[["draft","Draft"],["keepers","Keepers"],["rules","Rules"]]]];
 if(!D.keepers||!D.keepers.ready){TABS=TABS.filter(function(t){return t[0]!=="keepers"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="keepers"})})}
 if(!D.trades||!D.trades.ready){TABS=TABS.filter(function(t){return t[0]!=="trades"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="trades"})})}
+if(!D.archive){TABS=TABS.filter(function(t){return t[0]!=="drafts"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="drafts"})})}
 var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
 tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="ic">'+g[1].split("|")[0]+'</span><span class="lg">'+g[1].split("|")[1]+'</span><span class="sh">'+g[1].split("|")[2]+'</span></button>'}).join("");
 var curGroup = "week", lastIn = {};
@@ -885,6 +897,46 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   };
 })();
 
+/* ---------- DRAFT HISTORY ---------- */
+(function(){
+  var A = D.archive, el = document.getElementById("p-drafts");
+  if(!A){ return }
+  var who="", year="", pos="", q="", sort="price", shown=40;
+  function uniq(i){return A.picks.map(function(p){return p[i]}).filter(function(v,j,a){return v && a.indexOf(v)===j}).sort()}
+  function opts(l,all){return '<option value="">'+all+'</option>'+l.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("")}
+  function plain(x){return String(x).toLowerCase().replace(/[^a-z]/g,"")}
+  function list(){
+    var n = plain(q);
+    var r = A.picks.filter(function(p){return (!who||p[1]===who)&&(!year||String(p[0])===year)&&(!pos||p[3]===pos)&&(!n||plain(p[2]).indexOf(n)>-1)});
+    r.sort(function(a,b){
+      if(sort==="pts") return (b[5]===null?-1e9:b[5])-(a[5]===null?-1e9:a[5]);
+      if(sort==="value") return (b[5]===null?-1e9:b[5]/Math.max(1,b[4]))-(a[5]===null?-1e9:a[5]/Math.max(1,a[4]));
+      if(sort==="new") return b[0]-a[0] || b[4]-a[4];
+      return b[4]-a[4] || b[0]-a[0];
+    });
+    if(!r.length) return '<p class="note">No picks match those filters.</p>';
+    var total = r.reduce(function(t,p){return t+p[4]},0);
+    return '<p class="lede">'+r.length+' pick'+(r.length===1?'':'s')+' \u00B7 $'+total.toLocaleString("en-US")+' spent</p><div class="hl">'+r.slice(0,shown).map(function(p,i){
+      return '<div class="it" style="grid-template-columns:34px minmax(0,1fr) auto"><b>'+(i+1)+'</b><span>'+esc(p[2])+'<small>'+esc([p[3],p[1],p[0]].filter(Boolean).join(" \u00B7 "))+'</small></span><span class="num" style="text-align:right"><b style="color:var(--ink)">$'+p[4]+'</b><small>'+(p[5]===null?"\u2013":p[5].toFixed(1)+" pts")+'</small></span></div>'
+    }).join("")+'</div>'+(r.length>shown?'<button type="button" class="more-btn">Show 40 more</button>':'');
+  }
+  var names=["Running back","Wide receiver","Quarterback","TE, K, DEF"];
+  el.innerHTML = '<p class="lede">Every auction pick from '+A.first+' to '+A.last+', from the commissioner\u2019s season spreadsheets.</p>'+
+    '<div class="cards">'+A.supers.map(function(c){return '<div class="card"><h3>'+esc(c.label)+'</h3><div class="big">'+esc(c.big)+'</div><p>'+esc(c.text)+'</p></div>'}).join("")+'</div>'+
+    '<h2 class="sec">Where the money went</h2><ul>'+A.notes.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul>'+
+    '<div class="keys">'+names.map(function(n,i){return '<span><i class="s'+i+'"></i>'+n+'</span>'}).join("")+'</div><div class="spend">'+A.spend.map(function(r){
+      return '<div class="row"><span class="num">'+r[0]+'</span><div class="bar">'+[1,2,3,4].map(function(i){return '<span class="s'+(i-1)+'" style="flex:'+r[i]+' 1 0" title="'+r[0]+' '+names[i-1]+': '+r[i]+'%">'+(r[i]>=12?Math.round(r[i])+"%":"")+'</span>'}).join("")+'</div></div>'}).join("")+'</div>'+
+    '<h2 class="sec">Manager habits</h2><div class="scroll"><table><thead><tr><th>Manager</th><th>Drafts</th><th>Avg top buy</th><th>Spent on RBs</th><th>Favorite player</th></tr></thead><tbody>'+
+    A.table.map(function(r){return '<tr><td>'+esc(r.m)+'</td><td>'+r.n+'</td><td>$'+r.top+'</td><td>'+r.rb+'%</td><td>'+esc(r.fav)+' ('+r.times+'\u00D7)</td></tr>'}).join("")+'</tbody></table></div>'+
+    '<h2 class="sec">Search every pick</h2><div class="filters"><label>Player<input type="search" id="dh-q" placeholder="Type a name"></label><label>Manager<select id="dh-who">'+opts(uniq(1),"Everyone")+'</select></label><label>Season<select id="dh-year">'+opts(uniq(0).reverse(),"All seasons")+'</select></label><label>Position<select id="dh-pos">'+opts(["QB","RB","WR","TE","K","DEF"],"All positions")+'</select></label><label>Order<select id="dh-sort"><option value="price">Highest price</option><option value="pts">Most points</option><option value="value">Best points per $</option><option value="new">Newest first</option></select></label></div><div id="dh-list">'+list()+'</div>'+
+    '<p class="note">Points are the player\u2019s full season under Fleaflicker scoring, even if he was later dropped or traded. A dash means no score was found. Scoring rules and season length have changed over the years.</p>';
+  function redraw(){ document.getElementById("dh-list").innerHTML = list() }
+  el.querySelector(".filters").oninput = el.querySelector(".filters").onchange = function(){
+    q=document.getElementById("dh-q").value; who=document.getElementById("dh-who").value; year=document.getElementById("dh-year").value; pos=document.getElementById("dh-pos").value; sort=document.getElementById("dh-sort").value; shown=40; redraw();
+  };
+  el.addEventListener("click",function(e){ if(e.target.closest(".more-btn")){ shown+=40; redraw() } });
+})();
+
 /* ---------- AWARDS ---------- */
 (function(){
   var P=D.pos;
@@ -950,6 +1002,12 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     h += '<h2 class="sec">Champions by year</h2><div class="hl">'+A.champions.map(function(c){
       return '<div class="it"><b></b><span>'+esc(c.mgr)+(c.runner?'<small>beat '+esc(c.runner)+' in the final</small>':'')+'</span><b class="num" style="font-size:16px;color:var(--ink)">'+c.season+'</b></div>'}).join("")+'</div>';
   }
+  {
+    if(D.archive){
+      h += '<h2 class="sec">All-time money ranks</h2><p class="lede">Winnings minus dues and fees, '+D.archive.first+'\u2013'+D.archive.last+'. No amounts, just bragging rights.</p>'+D.archive.tiers.map(function(t){
+        return '<h3 style="margin:8px 0 2px">'+esc(t.name)+'</h3><p class="note" style="margin:0 0 6px">'+esc(t.note)+'</p><div class="hl">'+t.who.map(function(w){return '<div class="it"><b>'+w.rank+'</b><span>'+esc(w.m)+(w.n<D.archive.last-D.archive.first+1?'<small>'+w.n+' seasons</small>':'')+'</span><span></span></div>'}).join("")+'</div>'}).join("");
+    }
+  }
   if(A.sappo && A.sappo.length){
     h += '<h2 class="sec">Sappo Wall of Shame</h2><div class="hl">'+A.sappoCounts.map(function(t,i){
       return '<div class="it"><b>'+(i+1)+'</b><span>'+esc(t.mgr)+'<small>'+t.years.join(", ")+'</small></span><b class="num" style="font-size:18px;color:var(--ink)">'+t.count+'</b></div>'}).join("")+'</div>';
@@ -957,6 +1015,10 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   if(A.table.length){
     /* SAPPO_ART: drawn silhouette, no photo on the site */
     h += '<figure class="sappo-art"><svg viewBox="-30 360 1230 1140" role="img" aria-label="Silhouette of the Sappo wallpaper pose: hanging sideways off a summit post" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sapsky" gradientUnits="userSpaceOnUse" x1="0" y1="360" x2="0" y2="1200"><stop offset="0.01" stop-color="#366fbc"/><stop offset="0.29" stop-color="#4c89d5"/><stop offset="0.56" stop-color="#7fb3f1"/><stop offset="0.83" stop-color="#b1ddf9"/><stop offset="0.93" stop-color="#c3def6"/></linearGradient></defs><rect x="-30" y="360" width="1230" height="1140" fill="url(#sapsky)"/><path d="M-30 560Q200 600 420 690T700 760M520 420Q800 470 1200 640M640 1010Q900 1050 1200 1040" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="22" stroke-linecap="round"/><path d="M-30 1250Q120 1170 280 1225T620 1205Q800 1120 960 1190T1200 1165V1500H-30Z" fill="#b59a74"/><path d="M-30 1420Q200 1345 420 1400T860 1385Q1040 1345 1200 1395V1500H-30Z" fill="#a4946f"/><g fill="#5d6b45"><ellipse cx="22" cy="1312" rx="10" ry="8"/><ellipse cx="53" cy="1312" rx="15" ry="10"/><ellipse cx="35" cy="1312" rx="8" ry="9"/><ellipse cx="50" cy="1311" rx="11" ry="7"/><ellipse cx="73" cy="1310" rx="15" ry="9"/><ellipse cx="80" cy="1316" rx="10" ry="7"/><ellipse cx="205" cy="1280" rx="14" ry="6"/><ellipse cx="215" cy="1290" rx="9" ry="7"/><ellipse cx="227" cy="1287" rx="8" ry="8"/><ellipse cx="236" cy="1278" rx="12" ry="9"/><ellipse cx="240" cy="1289" rx="14" ry="9"/><ellipse cx="242" cy="1289" rx="15" ry="7"/><ellipse cx="313" cy="1328" rx="9" ry="6"/><ellipse cx="298" cy="1330" rx="11" ry="8"/><ellipse cx="333" cy="1333" rx="14" ry="8"/><ellipse cx="325" cy="1331" rx="14" ry="10"/><ellipse cx="332" cy="1331" rx="14" ry="10"/><ellipse cx="337" cy="1337" rx="13" ry="6"/><ellipse cx="772" cy="1267" rx="10" ry="8"/><ellipse cx="784" cy="1271" rx="9" ry="7"/><ellipse cx="783" cy="1276" rx="12" ry="8"/><ellipse cx="775" cy="1264" rx="15" ry="9"/><ellipse cx="783" cy="1268" rx="9" ry="9"/><ellipse cx="818" cy="1265" rx="8" ry="8"/><ellipse cx="918" cy="1305" rx="14" ry="6"/><ellipse cx="915" cy="1302" rx="8" ry="9"/><ellipse cx="945" cy="1302" rx="13" ry="10"/><ellipse cx="960" cy="1307" rx="12" ry="10"/><ellipse cx="948" cy="1293" rx="12" ry="6"/><ellipse cx="952" cy="1294" rx="8" ry="7"/><ellipse cx="1078" cy="1257" rx="12" ry="7"/><ellipse cx="1096" cy="1253" rx="13" ry="8"/><ellipse cx="1094" cy="1255" rx="14" ry="9"/><ellipse cx="1106" cy="1266" rx="14" ry="10"/><ellipse cx="1122" cy="1261" rx="9" ry="10"/><ellipse cx="1140" cy="1265" rx="12" ry="9"/><ellipse cx="-10" cy="1444" rx="15" ry="11"/><ellipse cx="7" cy="1438" rx="18" ry="11"/><ellipse cx="24" cy="1438" rx="16" ry="11"/><ellipse cx="41" cy="1442" rx="17" ry="11"/><ellipse cx="58" cy="1434" rx="18" ry="11"/><ellipse cx="75" cy="1443" rx="17" ry="11"/><ellipse cx="92" cy="1434" rx="18" ry="11"/><ellipse cx="109" cy="1443" rx="14" ry="11"/><ellipse cx="126" cy="1434" rx="17" ry="11"/><ellipse cx="870" cy="1406" rx="17" ry="11"/><ellipse cx="887" cy="1409" rx="17" ry="11"/><ellipse cx="904" cy="1408" rx="16" ry="11"/><ellipse cx="921" cy="1410" rx="19" ry="11"/><ellipse cx="938" cy="1399" rx="12" ry="11"/><ellipse cx="955" cy="1409" rx="12" ry="11"/><ellipse cx="972" cy="1404" rx="16" ry="11"/></g><g fill="#15251d"><path fill-rule="evenodd" d="M25.5 485.0C21 494 17 504 16 514C16 524 17 533 20 545C24 557 27 568 37 586C47 603 73 639 80 652C86 666 81 656 76 665C72 674 60 688 52 706C43 725 29 763 24 778C19 793 21 789 23 798C25 806 23 810 34 828C44 846 63 878 85 906C107 933 145 972 168 994C190 1016 197 1021 218 1034C240 1048 265 1062 298 1075C330 1088 386 1100 412 1110C437 1121 438 1134 450 1138C461 1143 471 1139 478 1136C485 1134 488 1131 490 1125C491 1119 489 1107 486 1100C483 1093 498 1095 474 1082C449 1069 366 1038 337 1024C308 1010 308 1004 299 996C290 988 267 971 284 976C302 981 378 1016 402 1028C426 1040 417 1042 431 1047C445 1052 445 1052 484 1056C522 1059 628 1069 662 1070C695 1072 676 1070 686 1062C695 1054 713 1032 721 1024C729 1016 721 1013 736 1014C751 1016 794 1029 814 1032C833 1035 829 1039 852 1034C874 1030 915 1008 946 1004C978 1000 1017 1009 1042 1009C1068 1009 1084 1008 1100 1005C1117 1002 1133 997 1143 992C1153 986 1157 976 1161 970C1165 964 1165 961 1165 955C1165 949 1166 941 1161 934C1156 926 1143 919 1138 912C1133 904 1135 893 1130 887C1125 881 1118 877 1109 876C1100 874 1095 872 1077 878C1059 884 1016 903 998 908C981 914 996 916 974 911C953 906 911 888 872 880C832 872 764 869 735 864C706 858 725 856 694 846C664 836 590 811 552 802C515 793 492 792 472 792C452 791 438 797 430 797C421 797 429 805 420 794C411 782 386 742 378 727C369 712 368 708 366 702C364 695 363 690 366 686C368 681 361 678 380 677C400 676 459 682 480 682C502 681 502 677 510 674C518 670 521 671 529 660C537 648 553 619 560 605C568 591 567 597 572 573C576 549 587 481 590 460C592 439 589 451 588 448C587 445 586 443 582 442C578 441 571 442 567 444C563 447 564 436 556 456C549 476 535 537 521 562C507 587 485 597 473 606C461 614 459 611 448 611C437 611 420 608 405 604C390 599 372 593 358 585C345 577 333 562 322 557C310 552 299 554 290 555C282 556 275 557 268 560C262 564 259 566 252 574C246 582 235 599 230 609C226 619 227 630 226 632C224 635 221 632 220 626C220 619 225 608 225 592C225 577 226 552 222 534C217 517 207 498 199 486C191 472 181 464 172 456C162 449 154 444 141 441C128 438 108 437 92 440C76 444 57 453 46 460C35 468 30 476 26 485ZM748.5 930.5C749 928 741 924 759 926C777 927 818 936 854 940C890 943 952 946 974 948C996 951 991 952 989 954C987 956 972 960 960 961C947 962 938 964 916 962C895 959 857 949 830 946C804 942 772 940 758 938C745 936 748 933 748 930Z"/></g><path d="M985 956Q1035 952 1068 934T1140 912" fill="none" stroke="#8ec3f5" stroke-width="9" stroke-linecap="round"/><g fill="#5a4320" stroke="#5a4320"><path d="M536 505Q540 466 575 462L615 466Q644 470 647 505L629 1326L694 1362Q700 1368 690 1371L624 1388L620 1640H492L498 1386L432 1372Q422 1368 430 1362L505 1324Z"/><path d="M478 772L560 772" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M670 755L590 755" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M505 830L560 830" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M495 885L690 885" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M505 940L560 940" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M460 1020L560 1020" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M675 1108L590 1108" stroke-width="34" stroke-linecap="round" fill="none"/></g><g fill="#15251d"><path fill-rule="evenodd" d="M567.5 433.0C565 437 561 446 560 451C560 456 563 459 566 462C569 465 572 467 580 470C588 472 604 472 614 478C624 484 632 500 637 504C642 508 642 505 645 504C648 504 651 502 653 500C655 498 656 496 656 490C656 485 655 473 653 466C651 458 646 451 642 444C638 438 633 432 629 428C625 424 624 424 618 423C612 422 601 422 594 422C588 422 582 423 578 425C574 427 570 429 568 433Z"/><path fill-rule="evenodd" d="M433.0 1081.0C429 1084 428 1086 427 1088C426 1091 425 1091 426 1098C428 1106 434 1124 436 1132C440 1139 441 1142 444 1146C448 1150 451 1152 456 1155C462 1158 474 1162 480 1164C485 1165 487 1165 490 1164C493 1163 497 1162 500 1159C502 1156 505 1153 508 1149C510 1145 512 1140 513 1133C514 1126 514 1113 514 1105C513 1097 511 1092 508 1088C504 1083 496 1078 490 1076C484 1073 476 1070 470 1070C464 1070 459 1071 453 1072C447 1074 437 1078 433 1081Z"/></g></svg><figcaption><b>The wallpaper.</b> 365 days. No escape.</figcaption></figure>';
+    if(D.archive){
+      h += '<h2 class="sec">Dinner ledger</h2><p class="lede">The biggest blowout winner gets draft dinner from the loser. Since 2017, the lowest score buys the commish dinner.</p><details class="money"><summary>Every dinner since '+D.archive.first+'</summary><div class="hl" style="margin:0;border:0">'+D.archive.dinners.slice().reverse().map(function(d){
+        return '<div class="it" style="grid-template-columns:40px minmax(0,1fr)"><b>'+d.y+'</b><span><b>'+esc(d.lose)+'</b> owes '+esc(d.win)+(d.margin?'<small>Blowout by '+d.margin+'</small>':'')+(d.low?'<small>Commish dinner: '+esc(d.low)+' ('+d.score+' points)</small>':'')+'</span></div>'}).join("")+'</div></details>';
+    }
     h += '<h2 class="sec">All-time regular-season records</h2><div class="scroll"><table><thead><tr><th>Manager</th><th>Titles</th><th>Sappos</th><th>Seasons</th><th>W-L-T</th><th>Win %</th><th>PF</th><th>PA</th>'+(A.hasPlayoffs?'<th>Finals</th><th>Playoffs</th>':'')+'</tr></thead><tbody>'+
       A.table.map(function(r){
         return '<tr><td>'+esc(r.mgr)+'</td><td class="num">'+r.titles+'</td><td class="num">'+r.sappo+'</td><td class="num">'+r.seasons+'</td><td class="num">'+r.w+'-'+r.l+(r.t?'-'+r.t:'')+'</td><td class="num">'+(r.pct*100).toFixed(1)+'</td><td class="num">'+r.pf.toFixed(1)+'</td><td class="num">'+r.pa.toFixed(1)+'</td>'+(A.hasPlayoffs?'<td class="num">'+r.finals+'</td><td class="num">'+r.pow+'-'+r.pol+'</td>':'')+'</tr>'}).join("")+'</tbody></table></div>';
