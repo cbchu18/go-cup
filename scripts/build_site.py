@@ -581,7 +581,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     scores = {m: [] for m in names.values()}
     highs, blow = [], []
     low = None        # (score, manager) over the regular season
-    blowout = None    # (margin, winner, loser) over the regular season
+    blowout = None    # (margin, winner, loser) over the whole season
     for w in weeks:
         wk_scores = {}
         wk_margin = 0.0
@@ -590,10 +590,9 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
             wk_scores[h], wk_scores[a] = g["home_score"], g["away_score"]
             margin = abs(g["home_score"] - g["away_score"])
             wk_margin = max(wk_margin, margin)
-            if w <= cfg["regular_season_weeks"]:
-                win, lose = (h, a) if g["home_score"] > g["away_score"] else (a, h)
-                if blowout is None or margin > blowout[0]:
-                    blowout = (margin, win, lose)
+            win, lose = (h, a) if g["home_score"] > g["away_score"] else (a, h)
+            if blowout is None or margin > blowout[0]:      # any week, playoffs and consolation included
+                blowout = (margin, win, lose)
         for m in scores:
             scores[m].append(wk_scores.get(m, 0.0))
         highs.append(max(wk_scores, key=lambda m: wk_scores[m]))
