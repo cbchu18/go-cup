@@ -10,6 +10,7 @@ import normalize
 import finals
 import keepers
 import trades as tradebook
+import leaders as leaderbook
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -752,6 +753,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         meta=dict(txBids=bids_known, placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
                   updated=datetime.now(timezone.utc).strftime("%b %d, %Y"), pool=pool))
     data["keepers"] = keepers.build(cfg, names, boxes, draft_rows, tx_rows, cfg.get("injuries"))
+    data["leaders"] = leaderbook.build(cfg.get("leaders"), hall["who"], data["pos"], cfg["season"])
     data["trades"] = tradebook.build(cfg.get("trades"), hall["who"], hist, cfg.get("champions"), league)
     return data, history
 
@@ -783,6 +785,9 @@ def load_inputs(root=ROOT):
     tr = opt("trades.json")
     if tr:
         cfg["trades"] = tr
+    ld = opt("leaders.json")
+    if ld:
+        cfg["leaders"] = ld
     inj = opt("injuries.json")
     if inj:
         cfg["injuries"] = inj
