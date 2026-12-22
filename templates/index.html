@@ -563,7 +563,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
 
 /* ---------- STANDINGS ---------- */
 (function(){
-  var leader = D.teams[0], maxPay = Math.max.apply(null,D.teams.map(function(t){return Math.abs(t.payout)}));
+  var leader = D.teams.slice().sort(function(a,b){return b.payout-a.payout})[0], maxPay = Math.max.apply(null,D.teams.map(function(t){return Math.abs(t.payout)}));
   var h = '<p class="lede">Teams in order of league standing, with projected winnings and the change since last week. Tap a manager to see where the money comes from.</p>';
   h += '<div class="tiles">'+
     '<div class="tile"><div class="k"><span>\uD83D\uDCB0</span>Prize pot</div><div class="v num">'+money(D.teams.length*DUES)+'</div><div class="s">12 managers \u00D7 $300 dues</div></div>'+
@@ -578,7 +578,9 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     if(t.mvp>0) chips.push('<span class="chip">\u2B50 MVP</span>');
     (posWon[t.name]||[]).forEach(function(p){ chips.push('<span class="chip">Top '+p+'</span>') });
     if(t.seed>0) chips.push('<span class="chip">\uD83D\uDC51 #1 seed</span>');
-    if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">\uD83C\uDFC8 Playoffs</span>');
+    var PO = {alive:"\uD83C\uDFC8 Still in the hunt",final:"\uD83C\uDFC6 In the final",third:"\uD83E\uDD49 Playing for third",out:"Out of the title race"};
+    if(t.po){ if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">'+PO[t.po]+'</span>') }
+    else if(t.rank<=D.meta.playoffTeams) chips.push('<span class="chip plain">\uD83C\uDFC8 Playoffs</span>');
     if(t.place>0) chips.push('<span class="chip plain">Place payout</span>');
     var chgCls = t.change>0.05?"up":(t.change<-0.05?"down":"flat");
     var chgTxt = t.change>0.05?"\u25B2 "+money(t.change):(t.change<-0.05?"\u25BC "+money(Math.abs(t.change)):"\u2013 even");
@@ -588,7 +590,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       ["Fantasy MVP", t.mvp],
       ["Position leaders", t.pos],
       ["Regular-season #1 seed", t.seed],
-      [t.place<0?"Trophy plate":"Projected place payout", t.place],
+      [t.place<0?"Trophy plate":(D.meta.playoffsOn?"Place payout locked in":"Projected place payout"), t.place],
       ["Transactions ("+t.tx+" \u00D7 $1)", -t.tx]
     ];
     h += '<details><summary>'+
@@ -603,7 +605,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     '</div></details>';
     if(t.rank===D.meta.playoffTeams && t.rank<D.teams.length) h += '<div class="goalline">Playoff line</div>';
   });
-  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. Place payouts use the current order until the playoffs end.'+(THROUGH>=D.meta.regularWeeks&&!D.meta.placesFinal?' The playoffs are on, so those place payouts are only a placeholder until the championship and third-place games are final.':'')+'</p>';
+  h += '</div><p class="note">Order follows the Fleaflicker standings, including its tiebreakers. '+(D.meta.playoffsOn?'The playoffs are on, so place money only counts once it is locked in. Up for grabs: 1st '+money(D.meta.prizes[0])+', 2nd '+money(D.meta.prizes[1])+', 3rd '+money(D.meta.prizes[2])+'.':'Place payouts use the current order until the playoffs end.')+'</p>';
 
   var s = D.side;
   h += '<h2 class="sec">Side bets</h2><div class="cards">'+
