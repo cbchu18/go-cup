@@ -719,6 +719,26 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
             d["record"] = rec_of[m]["wins"], rec_of[m]["losses"]
             d["record"] = "%d-%d" % d["record"]
             power.append(d)
+    # the table as it stood after every week so far
+    power_hist = []
+    for k in range(1, len(weeks) + 1):
+        tab = power_table(k, weeks, by_week, names, reg)
+        if tab:
+            power_hist.append(dict(week=weeks[k - 1], rows=[dict(name=m, rank=d["rank"], score=d["score"], allplay=d["allplay"],
+                form=d["form"], ppg=d["ppg"], luck=d["luck"], record="%d-%d" % (int(d["wins"]), int(d["games"] - d["wins"])))
+                for m, d in sorted(tab.items(), key=lambda kv: kv[1]["rank"])]))
+    # playoff rankings: only between the end of the regular season and the final, only teams still playing for money
+    po_power = []
+    if pnow and len(weeks) and weeks[-1] >= reg and not final:
+        for t in teams_out:
+            if t["po"] in ("alive", "final", "third") or (not t["po"] and t["rank"] <= cfg["playoff_teams"]):
+                i = [j for j, w in enumerate(weeks) if w > reg]
+                pts_po = [scores[t["name"]][j] for j in i]
+                avg = sum(pts_po) / len(pts_po) if pts_po else None
+                form = pnow[t["name"]]["form"]
+                po_power.append(dict(name=t["name"], seed=t["rank"], form=form, avg=round(avg, 2) if avg is not None else None,
+                    score=round(.6 * avg + .4 * form if avg is not None else form, 1)))
+        po_power.sort(key=lambda r: (-r["score"], r["seed"]))
     # running record and scoring average after each completed week
     state, run = {}, {m: dict(w=0, l=0, pts=0.0, n=0) for m in names.values()}
     for w in weeks:
@@ -768,7 +788,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     home = dict(current=cur, kicker=kick, slate=slate, champion=champ_, second=second_, third=third_, sappo=sappo_)
 
     data = dict(home=home, teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, powerHist=power_hist, poPower=po_power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(txBids=bids_known, playoffsOn=playoffs_on, prizes=[round(p * place_pool, 2) for p in pay["place_pct"]], placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
