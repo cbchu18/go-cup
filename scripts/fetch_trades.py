@@ -4,7 +4,7 @@ Saves data/trades.json. Only team ids, player names and points are saved
 (no Fleaflicker usernames or team nicknames).
 Run from GitHub: Actions > "Fetch trade history" > Run workflow.
 """
-import json, sys, datetime as dt
+import json, sys, time, datetime as dt
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -40,6 +40,18 @@ def fetch_trades(cfg, fetch):
     return sorted(out, key=lambda r: r["t"])
 
 
+def patient(fetch, pauses=(20, 60, 120), sleep=time.sleep):
+    """Fleaflicker refuses requests that come too fast, so wait and ask again."""
+    def ask(endpoint, **params):
+        for wait in pauses:
+            try:
+                return fetch(endpoint, **params)
+            except Exception:
+                sleep(wait)
+        return fetch(endpoint, **params)
+    return ask
+
+
 def lineup(raw):
     """{team_id: {player_id: [points, started]}} from one box score."""
     ids = {side: raw["game"][side]["id"] for side in ("away", "home")}
@@ -57,66 +69,91 @@ def lineup(raw):
     return out
 
 
-def add_points(cfg, trades, fetch):
+def add_points(cfg, trades, fetch, cache):
+    """Fill in weekly points. `cache` keeps what was already downloaded, so a rerun only asks for gaps."""
     base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    traded = {p["id"] for t in trades for s in t["sides"] for p in s["got"]}
+    weeks_c, games_c, box_c = (cache.setdefault(k, {}) for k in ("weeks", "games", "boxes"))
     notes = []
+
+    def games_of(season, w):
+        key = "%d:%d" % (season, w)
+        if key in games_c:
+            return games_c[key]
+        raw = fetch("FetchLeagueScoreboard", season=season, scoring_period=w, **base)
+        if str(season) not in weeks_c:
+            weeks_c[str(season)] = [[p["week"], p["start"]] for p in normalize.fill_starts(normalize.periods(raw), season)]
+        games = [[g["id"], g["home"], g["away"]] for g in normalize.scoreboard(raw) if g["final"]]
+        if games:
+            games_c[key] = games
+        return games
+
     for season in sorted({t["season"] for t in trades}):
         mine = [t for t in trades if t["season"] == season]
-        try:
-            first = fetch("FetchLeagueScoreboard", season=season, scoring_period=1, **base)
-        except Exception as e:
-            notes.append("%d: no scoreboard (%s)" % (season, str(e)[-60:]))
-            continue
-        plist = normalize.fill_starts(normalize.periods(first), season)
-        if not plist:
-            plist = normalize.fill_starts([dict(week=w, start=None) for w in range(1, 18)], season)
-        boxes = players = 0
-        for p in plist:
-            w, end = p["week"], p["start"] + normalize.WEEK_MS
-            live = [t for t in mine if t["t"] < end]
+        if str(season) not in weeks_c:
+            try:
+                games_of(season, 1)
+            except Exception as e:
+                notes.append("%d: no scoreboard (%s)" % (season, str(e)[-60:]))
+                continue
+        plist = weeks_c.get(str(season)) or []
+        plist = plist or [[p["week"], p["start"]] for p in
+                          normalize.fill_starts([dict(week=w, start=None) for w in range(1, 18)], season)]
+        boxes = 0
+        for w, start in plist:
+            live = [t for t in mine if t["t"] < start + normalize.WEEK_MS]
             if not live or w > 18:
                 continue
             try:
-                raw = first if w == 1 else fetch("FetchLeagueScoreboard", season=season, scoring_period=w, **base)
-                games = [g for g in normalize.scoreboard(raw) if g["final"]]
+                games = games_of(season, w)
             except Exception as e:
                 notes.append("%d week %d: no scoreboard (%s)" % (season, w, str(e)[-60:]))
                 continue
             wanted = {s["team"] for t in live for s in t["sides"]}
             rosters = {}
-            for g in games:
-                if g["home"] in wanted or g["away"] in wanted:
+            for gid, home, away in games:
+                if home not in wanted and away not in wanted:
+                    continue
+                if gid not in box_c:
                     try:
-                        got = lineup(fetch("FetchLeagueBoxscore", fantasy_game_id=g["id"], scoring_period=w, **base))
-                        rosters.update(got)
-                        boxes += 1
-                        players += sum(len(v) for v in got.values())
+                        got = lineup(fetch("FetchLeagueBoxscore", fantasy_game_id=gid, scoring_period=w, **base))
                     except Exception as e:
-                        notes.append("%d week %d game %s: no box score (%s)" % (season, w, g["id"], str(e)[-60:]))
+                        notes.append("%d week %d game %s: no box score (%s)" % (season, w, gid, str(e)[-60:]))
+                        continue
+                    if not any(got.values()):
+                        continue
+                    box_c[gid] = {str(t): {str(i): v for i, v in r.items() if i in traded} for t, r in got.items()}
+                rosters.update(box_c[gid])
+                boxes += 1
             for t in live:
                 for s in t["sides"]:
                     for pl in s["got"]:
-                        hit = rosters.get(s["team"], {}).get(pl["id"])
+                        hit = rosters.get(str(s["team"]), {}).get(str(pl["id"]))
                         if hit:
                             pl["weeks"].append([w] + hit)
-        print("%d: %d trades, %d box scores, %d player lines" % (season, len(mine), boxes, players))
+        print("%d: %d trades, %d box scores" % (season, len(mine), boxes))
     return notes
 
 
 def main(fetch=fetch_data.get):
     cfg = json.loads((ROOT / "config.json").read_text())
+    path = ROOT / "data" / "trades.json"
+    cache = json.loads(path.read_text()).get("cache", {}) if path.exists() else {}
+    fetch = patient(fetch)
     trades = fetch_trades(cfg, fetch)
     if not trades:
         raise SystemExit("No trades came back, so nothing was saved.")
     print("trades found:", len(trades))
-    notes = add_points(cfg, trades, fetch)
+    notes = add_points(cfg, trades, fetch, cache)
     (ROOT / "data").mkdir(exist_ok=True)
-    (ROOT / "data" / "trades.json").write_text(json.dumps(dict(v=1, trades=trades, notes=notes), separators=(",", ":")))
+    path.write_text(json.dumps(dict(v=2, trades=trades, notes=notes, cache=cache), separators=(",", ":")))
     got = [p for t in trades for s in t["sides"] for p in s["got"]]
     print("traded players with points found: %d of %d" % (sum(1 for p in got if p["weeks"]), len(got)))
     for n in notes[:40]:
         print(n)
+    print("gaps left: %d%s" % (len(notes), " (run again to fill them)" if notes else " - complete"))
 
 
 if __name__ == "__main__":
+    fetch_data.DELAY = 1.0
     main()
