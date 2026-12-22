@@ -98,6 +98,12 @@ nav.tabs .sh{display:none}
 .tr-side li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line)}
 .tr-side li small{color:var(--muted);margin-left:5px}
 .tr-story{margin:8px 0 0;font-size:14px;line-height:1.5}
+.pl-r{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.pl-r .n{width:22px;height:22px;border-radius:50%;background:var(--line);font:700 12px var(--body);display:grid;place-items:center}
+.pl-r.paid .n{background:var(--accent);color:#fff}
+.pl-r .who{font-weight:700}
+.pl-r .px{font:700 18px var(--display);text-align:right}
+.pl-r small{display:block;font:600 12px var(--body);color:var(--muted)}
 .kp-note{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
 .kp-top{display:grid;gap:8px;margin:0 0 6px}
 .kp-r{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
@@ -878,15 +884,18 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     var x=P[key];
     return '<div class="card"><h3>'+label+'</h3><div class="big">'+esc(x.player)+'</div><p><b class="num">'+pts(x.pts)+' pts</b> \u00B7 '+esc(x.mgr)+'</p><p style="margin-top:6px">'+prize+(note?' '+note:'')+'</p></div>';
   }
+  function race(label,key){
+    var x=P[key], top=x.top||[];
+    return '<div class="card"><h3>'+label+'</h3>'+top.map(function(r,i){
+      var paid = r.player===x.player;
+      return '<div class="pl-r'+(paid?' paid':'')+'"><span class="n">'+(i+1)+'</span><span class="who">'+esc(r.player)+'<small>'+esc(r.mgr)+(paid?' \u00B7 $30':'')+'</small></span>'+
+        '<span class="px">'+pts(r.pts)+'<small>'+(i?pts(top[0].pts-r.pts)+' behind':'leader')+'</small></span></div>';
+    }).join("")+(rn(key)?'<p style="margin-top:8px">'+rn(key)+'</p>':'')+'</div>';
+  }
   var h = '<p class="lede">Season-long leaders for the player awards. These pay out at the end of the season.</p>'+
-    '<h2 class="sec">Fantasy MVP</h2><div class="cards">'+card("Highest-scoring player","mvp","$40 to "+esc(P.mvp.mgr)+".","")+'</div>'+
+    '<h2 class="sec">Fantasy MVP</h2><div class="cards">'+card("Highest-scoring player","mvp","$40 to "+esc(P.mvp.mgr),"")+'</div>'+
     '<h2 class="sec">Position leaders</h2><div class="cards">'+
-      card("Quarterback","QB","$30 to "+esc(P.QB.mgr)+".",rn("QB"))+
-      card("Running back","RB","$30 to "+esc(P.RB.mgr)+".",rn("RB"))+
-      card("Wide receiver","WR","$30 to "+esc(P.WR.mgr)+".",rn("WR"))+
-      card("Tight end","TE","$30 to "+esc(P.TE.mgr)+".",rn("TE"))+
-      card("Defense","DEF","$30 to "+esc(P.DEF.mgr)+".",rn("DEF"))+
-      card("Kicker","K","$30 to "+esc(P.K.mgr)+".",rn("K"))+
+      race("Quarterback","QB")+race("Running back","RB")+race("Wide receiver","WR")+race("Tight end","TE")+race("Defense","DEF")+race("Kicker","K")+
     '</div>';
   document.getElementById("p-awards").innerHTML = h;
 })();
