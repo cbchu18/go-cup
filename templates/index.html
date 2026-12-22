@@ -628,21 +628,61 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
 
 /* ---------- POWER RANKINGS ---------- */
 (function(){
-  var P = D.power||[];
-  var h = '<p class="lede">Who looks strongest right now, not just who has the best record. The score blends the all-play record (35%), the last three weeks of scoring (25%), points per game (20%) and win percentage (20%).</p>';
-  if(!P.length){ document.getElementById("p-power").innerHTML = h+'<div class="empty">Rankings appear after the first week is final.</div>'; return; }
-  h += '<div class="pw">';
-  P.forEach(function(t){
-    var d = t.prev - t.rank;
-    var mv = d>0?'<span class="mv up">\u25B2 '+d+'</span>':(d<0?'<span class="mv down">\u25BC '+(-d)+'</span>':'<span class="mv flat">\u2013</span>');
-    var luck = t.luck>=1.5?'Lucky '+t.luck.toFixed(1):(t.luck<=-1.5?'Unlucky '+Math.abs(t.luck).toFixed(1):'');
-    h += '<div class="row"><div class="r num">'+t.rank+'</div>'+mv+
-      '<div><div class="nm">'+esc(t.name)+'</div><div class="st num"><span>Record '+esc(t.record)+'</span><span>All-play '+esc(t.allplay)+'</span><span>Last 3 avg '+t.form.toFixed(1)+'</span><span>PPG '+t.ppg.toFixed(1)+'</span>'+(luck?'<span>'+luck+' wins</span>':'')+'</div>'+
-      '<div class="meter"><i style="width:'+Math.max(2,t.score)+'%"></i></div></div>'+
-      '<div class="sc num">'+t.score.toFixed(1)+'</div></div>';
+  var H = D.powerHist||[], PO = D.poPower||[], el = document.getElementById("p-power"), reg = D.meta.regularWeeks;
+  var lede = '<p class="lede">Who looks strongest, not just who has the best record. The score blends the all-play record (35%), the last three weeks of scoring (25%), points per game (20%) and win percentage (20%).</p>';
+  if(!H.length){ el.innerHTML = lede+'<div class="empty">Rankings appear after the first week is final.</div>'; return; }
+  var label = function(w){return w>reg?"Week "+w+" (playoffs)":"Week "+w};
+  var h = '';
+  if(PO.length){
+    var top = PO[0].score;
+    h += '<h2 class="sec">Playoff power rankings</h2><p class="lede">Teams still playing for prize money. Playoff scoring counts 60% and the last three weeks 40%.</p><div class="pw">'+PO.map(function(t,i){
+      return '<div class="row"><div class="r num">'+(i+1)+'</div><span></span><div><div class="nm">'+esc(t.name)+'</div><div class="st num"><span>Seed '+t.seed+'</span>'+(t.avg!=null?'<span>Playoff avg '+t.avg.toFixed(1)+'</span>':'')+'<span>Last 3 avg '+t.form.toFixed(1)+'</span></div><div class="meter"><i style="width:'+Math.round(t.score/top*100)+'%"></i></div></div><div class="sc num">'+t.score.toFixed(1)+'</div></div>'}).join("")+'</div><h2 class="sec">Season power rankings</h2>';
+  }
+  h += lede+'<div class="rc-pick"><label for="pw-w">Rankings after<select id="pw-w">'+H.map(function(x,i){return '<option value="'+i+'"'+(i===H.length-1?' selected':'')+'>'+label(x.week)+'</option>'}).reverse().join("")+'</select></label></div><div id="pw-out"></div>'+
+    '<p class="note">All-play is the record you would have if you played every team every week. A lucky or unlucky number compares real wins to what all-play predicts. Record and all-play stop at the end of the regular season; the last three weeks keep counting.</p>';
+  if(H.length>1) h += '<h2 class="sec">Power race</h2><p class="note" style="margin:0 0 8px">Power rank after each week, first place on top. Tap up to three names to compare.</p><div class="pick" id="pw-pick" role="group" aria-label="Highlight managers"></div><div class="chartbox" id="pw-chart"></div>';
+  el.innerHTML = h;
+  function table(i){
+    var before = {}; if(i>0) H[i-1].rows.forEach(function(t){before[t.name]=t.rank});
+    document.getElementById("pw-out").innerHTML = '<div class="pw">'+H[i].rows.map(function(t){
+      var d = (before[t.name]||t.rank) - t.rank;
+      var mv = d>0?'<span class="mv up">\u25B2 '+d+'</span>':(d<0?'<span class="mv down">\u25BC '+(-d)+'</span>':'<span class="mv flat">\u2013</span>');
+      var luck = t.luck>=1.5?'Lucky '+t.luck.toFixed(1):(t.luck<=-1.5?'Unlucky '+Math.abs(t.luck).toFixed(1):'');
+      return '<div class="row"><div class="r num">'+t.rank+'</div>'+mv+
+        '<div><div class="nm">'+esc(t.name)+'</div><div class="st num"><span>Record '+esc(t.record)+'</span><span>All-play '+esc(t.allplay)+'</span><span>Last 3 avg '+t.form.toFixed(1)+'</span><span>PPG '+t.ppg.toFixed(1)+'</span>'+(luck?'<span>'+luck+' wins</span>':'')+'</div>'+
+        '<div class="meter"><i style="width:'+Math.max(2,t.score)+'%"></i></div></div><div class="sc num">'+t.score.toFixed(1)+'</div></div>';
+    }).join("")+'</div>';
+  }
+  document.getElementById("pw-w").addEventListener("change",function(e){table(+e.target.value)});
+  table(H.length-1);
+  if(H.length<2) return;
+  var names = H[H.length-1].rows.map(function(t){return t.name}), n = names.length, slots = {};
+  slots[names[0]] = 1;
+  function chart(){
+    var w=360, hh=320, ml=24, mr=74, mt=10, mb=24, pw=w-ml-mr, ph=hh-mt-mb;
+    var X=function(i){return ml+i*pw/(H.length-1)}, Y=function(r){return mt+(r-1)*ph/(n-1)};
+    var g='';
+    for(var r=1;r<=n;r++) g+='<line x1="'+ml+'" x2="'+(w-mr)+'" y1="'+Y(r)+'" y2="'+Y(r)+'" stroke="var(--line)"/><text x="'+(ml-6)+'" y="'+(Y(r)+4)+'" text-anchor="end" fill="var(--muted)">'+r+'</text>';
+    H.forEach(function(x,i){ if(H.length<10 || i%2===(H.length-1)%2) g+='<text x="'+X(i)+'" y="'+(hh-6)+'" text-anchor="middle" fill="var(--muted)">'+x.week+'</text>' });
+    names.slice().sort(function(a,b){return (slots[a]?1:0)-(slots[b]?1:0)}).forEach(function(m){
+      var p = H.map(function(x,i){var t=x.rows.filter(function(q){return q.name===m})[0];return {x:X(i),y:Y(t.rank),r:t.rank,w:x.week}});
+      var c = slots[m]?'var(--s'+slots[m]+')':'var(--line)';
+      g+='<polyline fill="none" stroke="'+c+'" stroke-width="'+(slots[m]?2.5:1.5)+'" stroke-linejoin="round" points="'+p.map(function(q){return q.x+','+q.y}).join(" ")+'"/>';
+      if(slots[m]){
+        p.forEach(function(q){g+='<circle cx="'+q.x+'" cy="'+q.y+'" r="3.5" fill="'+c+'" stroke="var(--surface)" stroke-width="1.5"><title>'+esc(m)+', week '+q.w+': #'+q.r+'</title></circle>'});
+        var z=p[p.length-1]; g+='<text x="'+(z.x+8)+'" y="'+(z.y+4)+'" fill="var(--ink)" font-weight="600">'+esc(m)+'</text>';
+      }
+    });
+    document.getElementById("pw-chart").innerHTML = '<svg viewBox="0 0 '+w+' '+hh+'" width="100%" style="font-size:12px" role="img" aria-label="Power rank by week">'+g+'</svg>';
+    document.getElementById("pw-pick").innerHTML = names.map(function(m){var s=slots[m];return '<button type="button" data-m="'+esc(m)+'" aria-pressed="'+!!s+'"><i style="'+(s?'background:var(--s'+s+');border-color:var(--s'+s+')':'')+'"></i>'+esc(m)+'</button>'}).join("");
+  }
+  document.getElementById("pw-pick").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return; var m=b.dataset.m;
+    if(slots[m]) delete slots[m];
+    else { var used=Object.keys(slots).map(function(k){return slots[k]}); for(var s=1;s<=3;s++) if(used.indexOf(s)<0){slots[m]=s;break} }
+    chart();
   });
-  h += '</div><p class="note">All-play is the record you would have if you played every team every week. A lucky or unlucky number compares real wins to what all-play predicts. Rankings use the regular season, with the last three weeks counting playoff games once they are final.</p>';
-  document.getElementById("p-power").innerHTML = h;
+  chart();
 })();
 
 /* ---------- WEEKLY RECAP ---------- */
