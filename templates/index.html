@@ -231,6 +231,15 @@ h2.sec:first-child{margin-top:0}
 .bb-f{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .bb-f button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:99px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 .bb-f button[aria-pressed="true"]{background:var(--muted);color:var(--surface);font-weight:700}
+.qs{margin-top:12px}
+.qs input{width:100%;font:16px var(--body);color:var(--ink);background:var(--surface);border:0;border-radius:999px;padding:10px 16px}
+#q-out{background:var(--surface);color:var(--ink);border-radius:12px;margin-top:6px;overflow-y:auto;max-height:60vh;border:1px solid var(--line)}
+#q-out button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;color:var(--ink);font:15px var(--body);cursor:pointer}
+#q-out button b{display:block;font-weight:600}
+#q-out button small{color:var(--muted)}
+#q-out p{margin:0;padding:12px 14px;color:var(--muted)}
+header.top #q-out button:focus-visible,header.top .qs input:focus-visible{outline:2px solid #e8b84a}
+.q-hit{outline:3px solid #e8b84a;outline-offset:3px;border-radius:6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
 .card h3{font-size:20px;margin-bottom:4px}
@@ -399,6 +408,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 <header class="top">
   <div class="wrap">
     <div class="brand"><h1><svg viewBox="0 0 64 40" aria-hidden="true"><ellipse cx="32" cy="20" rx="30" ry="17" fill="#9a5530" stroke="#5f3118" stroke-width="2"/><path d="M12 8c6 3 10 8 10 12s-4 9-10 12M52 8c-6 3-10 8-10 12s4 9 10 12" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><path d="M22 20h20M26 15v10M32 15v10M38 15v10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span>Go Cup Football</span></h1><div class="sub" id="sub"></div><div class="slogan" id="tagline"></div></div>
+    <div class="qs"><input type="search" id="q" placeholder="Search the site" aria-label="Search the site" autocomplete="off"><div id="q-out" hidden></div></div>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
     <nav class="subtabs" role="tablist" id="subtabs" aria-label="Pages in this section"></nav>
   </div>
@@ -421,6 +431,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
   <section class="panel" id="p-managers" role="tabpanel" hidden></section>
   <section class="panel" id="p-moneyfacts" role="tabpanel" hidden></section>
   <section class="panel" id="p-ballot" role="tabpanel" hidden></section>
+  <section class="panel" id="p-thisweek" role="tabpanel" hidden></section>
   <section class="panel" id="p-charts" role="tabpanel" hidden></section>
   <section class="panel" id="p-rules" role="tabpanel" hidden></section>
 </main>
@@ -444,7 +455,7 @@ var D = DATA;
 var THROUGH = D.weeks.length;            // weeks of scores recorded
 var DUES = 300, POT_BASE = 2450;
 D.meta = D.meta || {}; D.meta.playoffTeams = D.meta.playoffTeams || 8;
-var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["keepers","Keepers"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["managers","Managers"],["moneyfacts","Money facts"],["ballot","Ballot box"],["charts","Charts"],["rules","Rules"]];
+var TABS = [["home","Home"],["standings","Standings"],["power","Power"],["recap","Recap"],["scores","Scores"],["transactions","Transactions"],["draft","Draft"],["keepers","Keepers"],["awards","Awards"],["history","History"],["alltime","All-time"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["managers","Managers"],["thisweek","This week"],["moneyfacts","Money facts"],["ballot","Ballot box"],["charts","Charts"],["rules","Rules"]];
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(n){var a=Math.abs(n),s=(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,",");return (n<0?"\u2212$":"$")+s}
@@ -453,17 +464,18 @@ function first(n){return n.split(" ")[0]}
 
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
-var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "trades": "\uD83E\uDD1D", "drafts": "\uD83D\uDDC3\uFE0F", "managers": "\uD83E\uDEAA", "rules": "\uD83D\uDCDC", "moneyfacts": "\uD83E\uDDFE", "ballot": "\uD83D\uDDF3\uFE0F"};
+var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "trades": "\uD83E\uDD1D", "drafts": "\uD83D\uDDC3\uFE0F", "managers": "\uD83E\uDEAA", "rules": "\uD83D\uDCDC", "thisweek": "\uD83D\uDCA1", "moneyfacts": "\uD83E\uDDFE", "ballot": "\uD83D\uDDF3\uFE0F"};
 var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["home","Home"],["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
   ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"]]],
   ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"],["moneyfacts","Money facts"]]],
-  ["history","\uD83C\uDFC6|History|History",[["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["managers","Managers"]]],
+  ["history","\uD83C\uDFC6|History|History",[["thisweek","This week"],["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["managers","Managers"]]],
   ["info","\uD83D\uDCCB|League info|Info",[["draft","Draft"],["keepers","Keepers"],["rules","Rules"],["ballot","Ballot box"]]]];
 if(!D.keepers||!D.keepers.ready){TABS=TABS.filter(function(t){return t[0]!=="keepers"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="keepers"})})}
 if(!D.trades||!D.trades.ready){TABS=TABS.filter(function(t){return t[0]!=="trades"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="trades"})})}
 if(!D.archive){TABS=TABS.filter(function(t){return t[0]!=="drafts"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="drafts"})})}
 if(!D.archive||!D.archive.cards){TABS=TABS.filter(function(t){return t[0]!=="managers"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="managers"})})}
 ["moneyfacts:money","ballot:ballot"].forEach(function(x){var k=x.split(":");if(!D.archive||!D.archive[k[1]]){TABS=TABS.filter(function(t){return t[0]!==k[0]});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!==k[0]})})}});
+if(!D.twih){TABS=TABS.filter(function(t){return t[0]!=="thisweek"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="thisweek"})})}
 var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
 tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="ic">'+g[1].split("|")[0]+'</span><span class="lg">'+g[1].split("|")[1]+'</span><span class="sh">'+g[1].split("|")[2]+'</span></button>'}).join("");
 var curGroup = "week", lastIn = {};
@@ -1449,6 +1461,55 @@ function dress(){
 }
 dress(); new MutationObserver(dress).observe(document.querySelector("main"),{childList:true,subtree:true});
 document.getElementById("foot").innerHTML = "Go Cup \u00B7 season "+((D.meta.season||2026)-(D.meta.firstSeason||2010)+1)+" \u00B7 data from Fleaflicker, updated "+(D.meta.updated||"")+" \u00B7 payouts follow the league rules<span class='fun'>No kickers were harmed in the making of this site. \uD83E\uDDB5\uD83C\uDFC8</span>";
+/* ---------- THIS WEEK IN LEAGUE HISTORY ---------- */
+(function(){
+  var W = D.twih, el = document.getElementById("p-thisweek");
+  if(!W) return;
+  el.innerHTML = '<h2 class="sec">Did you know?</h2><p class="lede">Week '+W.week+' · '+esc(W.label)+'. From past seasons, and it changes every week.</p><div class="cards">'+W.facts.map(function(f){
+    return '<div class="card"><h3>'+f.icon+' '+esc(f.title)+'</h3><p>'+esc(f.text)+'</p></div>'}).join("")+'</div>';
+})();
+
+/* ---------- SITE SEARCH ---------- */
+(function(){
+  var box = document.getElementById("q"), out = document.getElementById("q-out");
+  var extra = {home:"this week games scores news",standings:"money payout winnings dues prize playoffs record",recap:"recap matchup summary",scores:"weekly points high low",power:"power rankings playoff chart",transactions:"waiver wire faab free agent adds pickups bids",charts:"graphs race consistency bench",awards:"mvp position leaders quarterback kicker side bets",moneyfacts:"dues history price titles",alltime:"champions titles brackets sappo records money ranks dinner",history:"hall of fame shame",h2h:"head to head rivalry versus",trades:"trade robbery",drafts:"draft history picks auction keepers price",managers:"profiles cards nicknames",thisweek:"did you know trivia facts this week in history",draft:"rosters auction prices",keepers:"keeper value planner",rules:"rules constitution payouts",ballot:"votes rule changes"};
+  var hits = [];
+  function reveal(node){ for(var p=node;p&&p!==document.body;p=p.parentNode){ if(p.tagName==="DETAILS") p.open=true } }
+  function go(h){
+    show(h.tab); out.hidden = true; box.value = ""; box.blur();
+    if(h.player){ var i=document.getElementById("dh-q"); if(i){ i.value=h.player; i.dispatchEvent(new Event("input",{bubbles:true})); h.node=i } }
+    if(h.node){ reveal(h.node); h.node.scrollIntoView({block:h.player?"start":"center"}); h.node.classList.add("q-hit"); setTimeout(function(){h.node.classList.remove("q-hit")},2200) }
+  }
+  function find(q){
+    var pages=[], heads=[], text=[];
+    TABS.forEach(function(t){
+      var id=t[0], panel=document.getElementById("p-"+id); if(!panel) return;
+      if((t[1]+" "+(extra[id]||"")).toLowerCase().indexOf(q)>-1) pages.push({tab:id,title:t[1],sub:"Page"});
+      var first=true;
+      Array.prototype.forEach.call(panel.querySelectorAll("h2,h3,h4,summary,p,li,.nm,.it,td:first-child"),function(n){
+        var parts=[], tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT), x; while((x=tw.nextNode())) parts.push(x.nodeValue);
+        var s=parts.join(n.children.length?" ":"").replace(/\s+/g," ").trim(), at=s.toLowerCase().indexOf(q); if(at<0) return;
+        if(/^(H2|H3|H4|SUMMARY)$/.test(n.tagName)) heads.push({tab:id,node:n,title:s.slice(0,60),sub:t[1]});
+        else if(first){ first=false; text.push({tab:id,node:n,title:(at>25?"\u2026":"")+s.slice(Math.max(0,at-25),at+45),sub:t[1]}) }
+      });
+    });
+    var A=D.archive;
+    if(A && A.picks && q.length>2 && A.picks.some(function(p){return String(p[2]).toLowerCase().indexOf(q)>-1}))
+      pages.push({tab:"drafts",player:box.value.trim(),title:"Draft picks matching \u201C"+box.value.trim()+"\u201D",sub:"Draft history"});
+    return pages.concat(heads.slice(0,6),text).slice(0,10);
+  }
+  function draw(){
+    var q=box.value.trim().toLowerCase();
+    if(q.length<2){ out.hidden=true; return }
+    hits=find(q); out.hidden=false;
+    out.innerHTML = hits.length ? hits.map(function(h,i){return '<button type="button" data-i="'+i+'"><b>'+esc(h.title)+'</b><small>'+esc(h.sub)+'</small></button>'}).join("") : '<p>Nothing found. Try a name or a page.</p>';
+  }
+  box.addEventListener("input",draw); box.addEventListener("focus",draw);
+  box.addEventListener("keydown",function(e){ if(e.key==="Enter"&&hits[0]&&!out.hidden) go(hits[0]); if(e.key==="Escape") out.hidden=true });
+  out.addEventListener("click",function(e){var b=e.target.closest("button"); if(b) go(hits[+b.dataset.i])});
+  document.addEventListener("click",function(e){ if(!e.target.closest(".qs")) out.hidden=true });
+})();
+
 show(location.hash.slice(1));
 })();
 </script>
