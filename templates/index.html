@@ -402,6 +402,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 .keys{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:8px}
 .keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .more-btn{display:block;width:100%;font:600 16px var(--body);color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px;cursor:pointer}
+#cc .hm-card{margin-bottom:12px}#cc select{font:inherit;padding:8px;border-radius:8px;margin-bottom:8px}#cc summary{cursor:pointer;font-weight:600;padding:8px 0}#cc h4{margin:12px 0 4px}#cc .cc-k{font-size:13px;text-transform:uppercase;opacity:.65;margin-top:8px}#cc .cc-res{font-weight:600}
 </style>
 </head>
 <body>
@@ -538,6 +539,9 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     }).join("")+'</ul></div>';
   }
 
+  /* the weekly column */
+  if(D.picks && D.picks.length) h += '<h2 class="sec">\u26B0\uFE0F The Coffin Corner</h2><div id="cc"></div>';
+
   var cards = '';
   /* headline of the latest recap */
   if(rc){
@@ -575,6 +579,26 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   h += '<div class="hm-btns"><button type="button" data-go="standings">\uD83D\uDCCA Standings</button><button type="button" data-go="scores">\uD83D\uDD22 Scores</button><button type="button" data-go="alltime">\uD83C\uDFDB\uFE0F All-time history</button><button type="button" data-go="rules">\uD83D\uDCDC Rules</button></div>';
   el.innerHTML = h;
   el.addEventListener("click",function(e){ var b = e.target.closest("[data-go]"); if(b) show(b.dataset.go) });
+  var cc = document.getElementById("cc");
+  if(cc){
+    var tot = {}; D.picks.forEach(function(c){ c.games.forEach(function(g){ if(g.hit!=null){ var t=tot[c.season]=tot[c.season]||[0,0]; t[g.hit?0:1]++ } }) });
+    var side = function(t){
+      var row = function(p){return '<li><span>'+esc(p[0])+' <small>'+esc(p[1])+(p[3]?' \u00B7 '+esc(p[3]):'')+'</small></span><span class="num">'+(p[2]==null?'\u2013':p[2].toFixed(1))+'</span></li>'};
+      return '<h4>'+esc(t.name)+'</h4>'+[["Starters",t.starters],["Bench",t.bench],["Injured reserve",t.ir]].map(function(x){return x[1]&&x[1].length?'<div class="cc-k">'+x[0]+'</div><ul class="hm-list">'+x[1].map(row).join("")+'</ul>':''}).join("");
+    };
+    var draw = function(k){
+      var c = D.picks[k], t = tot[c.season];
+      var when = new Date(c.as_of).toLocaleString("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+      var sel = D.picks.length>1 ? '<select id="ccw">'+D.picks.map(function(x,n){return '<option value="'+n+'"'+(n===k?' selected':'')+'>'+x.season+' Week '+x.week+'</option>'}).join("")+'</select>' : '';
+      cc.innerHTML = sel+'<p class="note">Week '+c.week+', '+c.season+'. Rosters as of '+esc(when)+' Central. Later lineup moves are not reflected.'+(t?' Season record: '+t[0]+'\u2013'+t[1]+'.':'')+'</p>'+(c.intro?'<p>'+esc(c.intro)+'</p>':'')+c.games.map(function(g){
+        var pk = g.teams[0].id===g.pick?g.teams[0]:g.teams[1];
+        var res = g.final ? '<p class="cc-res">'+(g.hit==null?'Tie':(g.hit?'\u2705 Called it':'\u274C Missed'))+': '+pts(g.final[0])+' \u2013 '+pts(g.final[1])+'</p>' : '';
+        return '<div class="hm-card"><div class="hm-sub">'+esc(g.label||"")+'</div><h3>'+esc(g.teams[0].name)+' vs '+esc(g.teams[1].name)+'</h3><p>'+esc(g.text)+'</p><p><b>The pick: '+esc(pk.name)+', '+esc(g.score)+'</b></p>'+res+'<details><summary>Full rosters (season average)</summary>'+g.teams.map(side).join("")+'</details></div>';
+      }).join("");
+      var w = document.getElementById("ccw"); if(w) w.onchange=function(){draw(+w.value)};
+    };
+    draw(0);
+  }
 })();
 
 /* ---------- STANDINGS ---------- */
@@ -1518,7 +1542,7 @@ document.getElementById("foot").innerHTML = "Go Cup \u00B7 season "+((D.meta.sea
 /* ---------- SITE SEARCH ---------- */
 (function(){
   var box = document.getElementById("q"), out = document.getElementById("q-out");
-  var extra = {home:"this week games scores news",standings:"money payout winnings dues prize playoffs record",recap:"recap matchup summary",scores:"weekly points high low",power:"power rankings playoff chart",transactions:"waiver wire faab free agent adds pickups bids",charts:"graphs race consistency bench",awards:"mvp position leaders quarterback kicker side bets",moneyfacts:"dues history price titles",alltime:"champions titles brackets sappo records money ranks dinner",history:"hall of fame shame",h2h:"head to head rivalry versus",trades:"trade robbery",drafts:"draft history picks auction keepers price",managers:"profiles cards nicknames",bids:"bidding war waiver faab claims overpay",ir:"injured reserve injury stash",thisweek:"did you know trivia facts this week in history",draft:"rosters auction prices",keepers:"keeper value planner",rules:"rules constitution payouts",ballot:"votes rule changes"};
+  var extra = {home:"this week games scores news coffin corner picks predictions preview",standings:"money payout winnings dues prize playoffs record",recap:"recap matchup summary",scores:"weekly points high low",power:"power rankings playoff chart",transactions:"waiver wire faab free agent adds pickups bids",charts:"graphs race consistency bench",awards:"mvp position leaders quarterback kicker side bets",moneyfacts:"dues history price titles",alltime:"champions titles brackets sappo records money ranks dinner",history:"hall of fame shame",h2h:"head to head rivalry versus",trades:"trade robbery",drafts:"draft history picks auction keepers price",managers:"profiles cards nicknames",bids:"bidding war waiver faab claims overpay",ir:"injured reserve injury stash",thisweek:"did you know trivia facts this week in history",draft:"rosters auction prices",keepers:"keeper value planner",rules:"rules constitution payouts",ballot:"votes rule changes"};
   var hits = [];
   function reveal(node){ for(var p=node;p&&p!==document.body;p=p.parentNode){ if(p.tagName==="DETAILS") p.open=true } }
   function go(h){
