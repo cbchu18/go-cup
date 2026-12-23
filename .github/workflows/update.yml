@@ -3,10 +3,11 @@ name: Update league site
 on:
   schedule:
     - cron: "0 11 * * 2"
+    - cron: "0 14 * * 4"   # Thursday roster snapshot for the Coffin Corner
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["config.json", "data/draft.csv", "data/rules.txt", "templates/**", "scripts/**"]
+    paths: ["config.json", "data/draft.csv", "data/picks.json", "data/rules.txt", "templates/**", "scripts/**"]
 
 permissions:
   contents: write
