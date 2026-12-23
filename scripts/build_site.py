@@ -275,6 +275,70 @@ def week_history(cfg, hall, hist, season, through):
     return dict(week=week, label={1: "Quarterfinals", 2: "Semifinals", 3: "Championship week"}.get(rnd, "Regular season"), facts=facts[:10])
 
 
+def ir_report(boxes, hall):
+    """Injured-reserve use for every season with saved box scores."""
+    who, out = hall["who"], []
+    seasons = {}
+    for b in (boxes or {}).values():
+        if b.get("season") and b.get("week"):
+            seasons.setdefault(int(b["season"]), []).append(b)
+    for season, games in sorted(seasons.items(), reverse=True):
+        weeks, ir, lines, seen, last = {}, {}, {}, {}, {}
+        for b in games:
+            w = b["week"]
+            for tid, t in b["teams"].items():
+                m = who(int(tid), season)
+                seen.setdefault(m, set()).add(w)
+                for p in t.get("ir", []):
+                    ir.setdefault((m, p[0]), {})[w] = p
+                for p in t["starters"]:
+                    lines.setdefault((m, p[0]), {})[w] = p[2]
+                if w >= last.get(m, (0, None))[0]:
+                    last[m] = (w, t.get("ir", []))
+        if not seen:
+            continue
+        stints = []
+        for (m, name), wk in ir.items():
+            after = [v for w, v in lines.get((m, name), {}).items() if w > min(wk) and w not in wk]
+            stints.append(dict(m=m, player=name, pos=wk[min(wk)][1], weeks=len(wk), starts=len(after), pts=round(sum(after), 1)))
+        table = []
+        for m, ws in seen.items():
+            mine = [s for s in stints if s["m"] == m]
+            used = {w for (x, _), wk in ir.items() if x == m for w in wk}
+            table.append(dict(m=m, used=len(used), of=len(ws), players=len(mine), starts=sum(s["starts"] for s in mine),
+                              pts=round(sum(s["pts"] for s in mine), 1)))
+        table.sort(key=lambda r: (-r["used"], -r["pts"], r["m"]))
+        newest = max(w for ws in seen.values() for w in ws)
+        now = []
+        for m, (w, players) in last.items():
+            for p in players:
+                inj = p[2] if len(p) > 2 and p[2] else None
+                if w == newest:
+                    now.append(dict(m=m, player=p[0], pos=p[1], note=inj[1] if inj else ""))
+        out.append(dict(season=season, through=newest, table=table, now=sorted(now, key=lambda r: r["m"]),
+                        best=sorted([s for s in stints if s["starts"]], key=lambda s: -s["pts"])[:5],
+                        waits=sorted([s for s in stints if not s["starts"]], key=lambda s: (-s["weeks"], s["m"]))[:5],
+                        stints=len(stints), paid=sum(1 for s in stints if s["starts"])))
+    return out
+
+
+def bid_report(boxes, hall):
+    """Waiver bidding for every season saved."""
+    out = []
+    for k, v in sorted((boxes or {}).items(), reverse=True):
+        if not k.startswith("bids-") or not v.get("claims"):
+            continue
+        season = int(k[5:])
+        rows = [dict(player=c["player"], pos=c["pos"], m=hall["who"](c["team"], season), bid=c["bid"], bids=c["bids"],
+                     next=c["next"], t=c["t"]) for c in v["claims"]]
+        war = [r for r in rows if r["bids"] > 1]
+        out.append(dict(season=season, claims=len(rows), contested=len(war),
+                        most=sorted(war, key=lambda r: (-r["bids"], -r["bid"], -r["t"]))[:8],
+                        close=sorted([r for r in war if r["bid"] - r["next"] <= 2], key=lambda r: (r["bid"] - r["next"], -r["bid"]))[:8],
+                        over=sorted([r for r in rows if r["bid"] > (r["next"] or 0)], key=lambda r: (-(r["bid"] - (r["next"] or 0)), -r["bid"]))[:6]))
+    return out
+
+
 def alltime(cfg, hall, seasons, hist=None):
     """Champions list, title counts and all-time regular-season records by manager."""
     first = int(cfg.get("first_season", 2010))
@@ -879,7 +943,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     home = dict(current=cur, kicker=kick, slate=slate, champion=champ_, second=second_, third=third_, sappo=sappo_)
 
     data = dict(home=home, teams=teams_out, weeks=["Week %d" % w for w in weeks], scores=scores, highs=highs, blow=blow,
-        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, powerHist=power_hist, twih=week_history(cfg, hall, hist or {}, int(league["season"]), through), poPower=po_power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
+        pos=pos_out, tx=tx_rows, draft=draft, rules=rules, power=power, powerHist=power_hist, bids=bid_report(cfg.get("all_boxes", boxes), hall), ir=ir_report(cfg.get("all_boxes", boxes), hall), twih=week_history(cfg, hall, hist or {}, int(league["season"]), through), poPower=po_power, recaps=recaps, hall={k: hall[k] for k in ("ready", "eras", "fame", "shame", "seasons")}, alltime=dict(alltime(cfg_s, hall, seasons or {}, hist or {}), brackets=br), h2h=h2h_data(cfg, hall, hist or {}, league), charts=charts_data(league, cfg, names, boxes),
         side=dict(seed=top_seed, victor=blowout[1], loser=blowout[2], margin=round(blowout[0], 2),
                   victim=low[1], low=round(low[0], 2)),
         meta=dict(txBids=bids_known, playoffsOn=playoffs_on, prizes=[round(p * place_pool, 2) for p in pay["place_pct"]], placesFinal=bool(final), firstSeason=cfg.get("first_season", 2010), regularWeeks=cfg["regular_season_weeks"], playoffTeams=cfg["playoff_teams"], through=through, season=cfg["season"], title=cfg["title"],
@@ -931,6 +995,11 @@ def load_inputs(root=ROOT):
 
 def main():
     cfg, league, rules, draft, history, hist, seasons, boxes = load_inputs()
+    # box scores pile up across seasons: the current pages use this season's only, the IR report uses all of them
+    ids = {g.get("id") for g in league["games"]}
+    all_boxes = {k: dict(v, season=v.get("season") or int(league["season"])) if k in ids else v for k, v in (boxes or {}).items()}
+    cfg["all_boxes"] = all_boxes
+    boxes = {k: v for k, v in all_boxes.items() if k in ids}
     data, history = compute(league, cfg, rules, draft, history, hist, seasons, boxes)
     data["archive"] = cfg.get("archive")
     out = ROOT / "site"

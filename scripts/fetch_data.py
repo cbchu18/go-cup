@@ -111,6 +111,34 @@ def fetch_boxscores(cfg, games, cache, fetch=get):
     return cache, notes
 
 
+def fetch_bids(cfg, fetch=get):
+    """Every resolved waiver claim with how much competition it had. Losing bidders are not saved."""
+    since = datetime.strptime(cfg["transactions_since"], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp() * 1000
+    claims, offset = [], 0
+    for _ in range(100):                              # 30 items a page; stop well before anything runs away
+        params = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+        if offset:
+            params["result_offset"] = offset
+        raw = fetch("FetchLeagueActivity", **params)
+        for it in raw.get("items", []):
+            tr = it.get("transaction") or {}
+            teams = tr.get("waiverResolutionTeams")
+            if not teams:
+                continue
+            valid = [w for w in teams if not w.get("invalidationReason")]
+            lost = [int(w.get("bid") or 0) for w in valid if w.get("loser")]
+            p = (tr.get("player") or {}).get("proPlayer") or {}
+            claims.append(dict(t=int(it["timeEpochMilli"]), player=p.get("nameFull", ""), pos=p.get("position", ""),
+                               team=(tr.get("team") or {}).get("id"), bid=int(tr.get("bidAmount") or 0),
+                               bids=1 + len(lost), next=max(lost) if lost else None))
+        following = raw.get("resultOffsetNext")
+        older = any(int(it["timeEpochMilli"]) < since for it in raw.get("items", []))
+        if older or not following or following <= offset:
+            break
+        offset = following
+    return [c for c in claims if c["t"] >= since]
+
+
 def main():
     cfg = json.loads((ROOT / "config.json").read_text())
     cfg.setdefault("transactions_since", "%d-02-10" % cfg["season"])
@@ -120,6 +148,16 @@ def main():
     bp = ROOT / "data" / "boxscores.json"
     cache = json.loads(bp.read_text()) if bp.exists() else {}
     cache, notes = fetch_boxscores(cfg, league["games"], cache)
+    for g in league["games"]:          # tag each box score with its season, so old ones stay usable in later years
+        if g.get("id") in cache:
+            cache[g["id"]].setdefault("season", int(league["season"]))
+    try:                                              # bids are a bonus: never fail the weekly update over them
+        claims = fetch_bids(cfg)
+        if claims:
+            cache["bids-%d" % int(league["season"])] = dict(claims=claims)
+        print("Waiver claims with bids: %d" % len(claims))
+    except Exception as e:
+        print("waiver bids skipped: %s" % str(e)[:80])
     bp.write_text(json.dumps(cache, separators=(",", ":")))
     print("Box scores saved: %d games (%d notes)" % (len(cache), len(notes)))
     for n in notes[:10]:
