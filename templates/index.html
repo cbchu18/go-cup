@@ -540,7 +540,7 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   }
 
   /* the weekly column */
-  if(D.picks && D.picks.length) h += '<h2 class="sec">\u26B0\uFE0F The Coffin Corner</h2><div id="cc"></div>';
+  if(D.picks && D.picks.length) h += '<h2 class="sec">\uD83C\uDFC8 The Weekly Doink</h2><div id="cc"></div>';
 
   var cards = '';
   /* headline of the latest recap */
@@ -1542,7 +1542,7 @@ document.getElementById("foot").innerHTML = "Go Cup \u00B7 season "+((D.meta.sea
 /* ---------- SITE SEARCH ---------- */
 (function(){
   var box = document.getElementById("q"), out = document.getElementById("q-out");
-  var extra = {home:"this week games scores news coffin corner picks predictions preview",standings:"money payout winnings dues prize playoffs record",recap:"recap matchup summary",scores:"weekly points high low",power:"power rankings playoff chart",transactions:"waiver wire faab free agent adds pickups bids",charts:"graphs race consistency bench",awards:"mvp position leaders quarterback kicker side bets",moneyfacts:"dues history price titles",alltime:"champions titles brackets sappo records money ranks dinner",history:"hall of fame shame",h2h:"head to head rivalry versus",trades:"trade robbery",drafts:"draft history picks auction keepers price",managers:"profiles cards nicknames",bids:"bidding war waiver faab claims overpay",ir:"injured reserve injury stash",thisweek:"did you know trivia facts this week in history",draft:"rosters auction prices",keepers:"keeper value planner",rules:"rules constitution payouts",ballot:"votes rule changes"};
+  var extra = {home:"this week games scores news weekly doink picks predictions preview",standings:"money payout winnings dues prize playoffs record",recap:"recap matchup summary",scores:"weekly points high low",power:"power rankings playoff chart",transactions:"waiver wire faab free agent adds pickups bids",charts:"graphs race consistency bench",awards:"mvp position leaders quarterback kicker side bets",moneyfacts:"dues history price titles",alltime:"champions titles brackets sappo records money ranks dinner",history:"hall of fame shame",h2h:"head to head rivalry versus",trades:"trade robbery",drafts:"draft history picks auction keepers price",managers:"profiles cards nicknames",bids:"bidding war waiver faab claims overpay",ir:"injured reserve injury stash",thisweek:"did you know trivia facts this week in history",draft:"rosters auction prices",keepers:"keeper value planner",rules:"rules constitution payouts",ballot:"votes rule changes"};
   var hits = [];
   function reveal(node){ for(var p=node;p&&p!==document.body;p=p.parentNode){ if(p.tagName==="DETAILS") p.open=true } }
   function go(h){
