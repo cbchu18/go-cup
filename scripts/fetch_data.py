@@ -111,6 +111,24 @@ def fetch_boxscores(cfg, games, cache, fetch=get):
     return cache, notes
 
 
+def fetch_preview(cfg, league, cache, fetch=get):
+    """Snapshot both rosters for the coming week's games. Only taken while nobody has scored yet."""
+    base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    week = league["current_week"]
+    games = [g for g in league["games"] if g["week"] == week and g.get("id")]
+    if not games or any(g.get("final") or g.get("home_score") or g.get("away_score") for g in games):
+        return 0
+    boxes = {}
+    for g in games:
+        box = normalize.boxscore(fetch("FetchLeagueBoxscore", fantasy_game_id=g["id"], scoring_period=week, **base))
+        if any(t["total"] for t in box["teams"].values()) or not all(t["starters"] for t in box["teams"].values()):
+            return 0
+        boxes[g["id"]] = box
+    taken = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    cache["preview-%d-%d" % (int(league["season"]), week)] = dict(taken=taken, games=boxes)
+    return len(boxes)
+
+
 def fetch_bids(cfg, fetch=get):
     """Every resolved waiver claim with how much competition it had. Losing bidders are not saved."""
     since = datetime.strptime(cfg["transactions_since"], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp() * 1000
@@ -158,6 +176,10 @@ def main():
         print("Waiver claims with bids: %d" % len(claims))
     except Exception as e:
         print("waiver bids skipped: %s" % str(e)[:80])
+    try:
+        print("Roster snapshot: %d games" % fetch_preview(cfg, league, cache))
+    except Exception as e:
+        print("roster snapshot skipped: %s" % str(e)[:80])
     bp.write_text(json.dumps(cache, separators=(",", ":")))
     print("Box scores saved: %d games (%d notes)" % (len(cache), len(notes)))
     for n in notes[:10]:

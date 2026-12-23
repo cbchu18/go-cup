@@ -961,6 +961,28 @@ def render(data, template_path):
     return html.replace("/*__DATA__*/", blob.replace("</", "<\\/"))
 
 
+def picks_report(picks, games, boxes):
+    """The weekly Coffin Corner column, newest first, each pick marked right or wrong once the game is final."""
+    finals = {g["id"]: {str(g["home"]): g["home_score"], str(g["away"]): g["away_score"]} for g in games if g.get("final")}
+    out = []
+    for key, col in (picks or {}).items():
+        season, week = (int(x) for x in key.split("-"))
+        rows = []
+        for g in col["games"]:
+            score = finals.get(g["id"])
+            if score is None:                                  # a past season: use the saved box score
+                box = (boxes or {}).get(g["id"])
+                score = {k: t["total"] for k, t in box["teams"].items()} if box else None
+            item = {k: v for k, v in g.items() if k != "id"}
+            if score:
+                a, b = (score.get(str(t["id"]), 0) for t in g["teams"])
+                item["final"] = [a, b]
+                item["hit"] = None if a == b else (g["teams"][0 if a > b else 1]["id"] == g["pick"])
+            rows.append(item)
+        out.append(dict(season=season, week=week, as_of=col["as_of"], intro=col.get("intro", ""), games=rows))
+    return sorted(out, key=lambda c: (c["season"], c["week"]), reverse=True)
+
+
 def load_inputs(root=ROOT):
     cfg = json.loads((root / "config.json").read_text())
     league = json.loads((root / "data" / "league.json").read_text())
@@ -1002,6 +1024,8 @@ def main():
     boxes = {k: v for k, v in all_boxes.items() if k in ids}
     data, history = compute(league, cfg, rules, draft, history, hist, seasons, boxes)
     data["archive"] = cfg.get("archive")
+    pp = ROOT / "data" / "picks.json"
+    data["picks"] = picks_report(json.loads(pp.read_text()) if pp.exists() else {}, league["games"], all_boxes)
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(render(data, ROOT / "templates" / "index.html"))
