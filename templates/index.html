@@ -404,7 +404,7 @@ footer{color:var(--muted);font-size:13px;padding:0 16px 32px;text-align:center}
 .keys{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:8px}
 .keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .more-btn{display:block;width:100%;font:600 16px var(--body);color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px;cursor:pointer}
-#cc .hm-card{margin-bottom:12px}#cc select{font:inherit;padding:8px;border-radius:8px;margin-bottom:8px}#cc summary{cursor:pointer;font-weight:600;padding:8px 0}#cc h4{margin:12px 0 4px}#cc .cc-k{font-size:13px;text-transform:uppercase;opacity:.65;margin-top:8px}#cc .cc-res{font-weight:600}
+#cc .cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}@media(max-width:700px){#cc .cc-grid{grid-template-columns:minmax(0,1fr)}}#cc .cc-art{display:flex;align-items:center;gap:10px;margin-bottom:8px}#cc .cc-art svg{width:min(220px,60%);height:auto}#cc .cc-art span{font:800 30px var(--display);letter-spacing:.04em;color:#d9534f;transform:rotate(-9deg)}#cc .cc-em{float:right;font-size:30px;line-height:1;margin:0 0 6px 8px}#cc .cc-t1{border-top-color:#b3402f}#cc .cc-t2{border-top-color:var(--gold)}#cc .cc-t3{border-top-color:#3b7dd8}#cc .cc-vs{font-weight:700;margin:0 0 8px}#cc .cc-vs i{font-weight:400;opacity:.6}#cc .cc-pick{background:rgba(232,184,74,.18);border-radius:8px;padding:8px 10px;margin:10px 0 0}#cc select{font:inherit;padding:8px;border-radius:8px;margin-bottom:8px}#cc summary{cursor:pointer;font-weight:600;padding:8px 0}#cc h4{margin:12px 0 4px}#cc .cc-k{font-size:13px;text-transform:uppercase;opacity:.65;margin-top:8px}#cc .cc-res{font-weight:600}
 </style>
 </head>
 <body>
@@ -470,7 +470,8 @@ function first(n){return n.split(" ")[0]}
 /* ---------- header + tabs ---------- */
 document.getElementById("sub").textContent = (D.meta.season||2026)+" season \u00B7 through week " + THROUGH;
 var SUBIC = {"home": "\uD83C\uDFE0", "standings": "\uD83D\uDCCA", "recap": "\uD83D\uDCF0", "scores": "\uD83D\uDD22", "power": "\uD83D\uDCAA", "transactions": "\uD83D\uDD04", "charts": "\uD83D\uDCC8", "awards": "\uD83D\uDCB5", "alltime": "\uD83C\uDFDB\uFE0F", "history": "\uD83C\uDF1F", "h2h": "\uD83E\uDD4A", "draft": "\uD83D\uDD28", "keepers": "\uD83D\uDD11", "trades": "\uD83E\uDD1D", "drafts": "\uD83D\uDDC3\uFE0F", "managers": "\uD83E\uDEAA", "rules": "\uD83D\uDCDC", "thisweek": "\uD83D\uDCA1", "ir": "\uD83E\uDE79", "bids": "\uD83D\uDCB8", "moneyfacts": "\uD83E\uDDFE", "ballot": "\uD83D\uDDF3\uFE0F"};
-var GROUPS = [["week","\uD83C\uDFC8|This week|Week",[["home","Home"],["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
+var GROUPS = [["home","\uD83C\uDFE0|Home|Home",[["home","Home"]]],
+  ["week","\uD83C\uDFC8|This week|Week",[["standings","Standings"],["recap","Recap"],["scores","Scores"],["power","Power"]]],
   ["teams","\uD83D\uDD04|Teams|Teams",[["transactions","Transactions"],["charts","Charts"],["ir","IR report"],["bids","Bidding wars"]]],
   ["money","\uD83D\uDCB0|Money|Money",[["awards","Awards"],["moneyfacts","Money facts"]]],
   ["history","\uD83C\uDFC6|History|History",[["thisweek","This week"],["alltime","All-time"],["history","Hall of Fame"],["h2h","Head to head"],["trades","Trades"],["drafts","Draft history"],["managers","Managers"]]],
@@ -485,7 +486,7 @@ if(!(D.ir&&D.ir.length)){TABS=TABS.filter(function(t){return t[0]!=="ir"});GROUP
 if(!(D.bids&&D.bids.length)){TABS=TABS.filter(function(t){return t[0]!=="bids"});GROUPS.forEach(function(g){g[2]=g[2].filter(function(p){return p[0]!=="bids"})})}
 var tabsEl = document.getElementById("tabs"), subEl = document.getElementById("subtabs");
 tabsEl.innerHTML = GROUPS.map(function(g){return '<button type="button" id="g-'+g[0]+'" data-group="'+g[0]+'"><span class="ic">'+g[1].split("|")[0]+'</span><span class="lg">'+g[1].split("|")[1]+'</span><span class="sh">'+g[1].split("|")[2]+'</span></button>'}).join("");
-var curGroup = "week", lastIn = {};
+var curGroup = "home", lastIn = {};
 function groupOf(id){for(var i=0;i<GROUPS.length;i++){if(GROUPS[i][2].some(function(p){return p[0]===id}))return GROUPS[i]}return GROUPS[0]}
 function show(id){
   if(!TABS.some(function(t){return t[0]===id})) id="home";
@@ -499,6 +500,8 @@ function show(id){
 }
 tabsEl.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var g=GROUPS.filter(function(x){return x[0]===b.dataset.group})[0];show(lastIn[g[0]]||g[2][0][0])});
 subEl.addEventListener("click",function(e){var b=e.target.closest("button");if(b)show(b.dataset.tab)});
+var titleEl = document.querySelector(".brand h1");
+titleEl.style.cursor="pointer"; titleEl.title="Home"; titleEl.addEventListener("click",function(){show("home")});
 window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
 
 /* ---------- derived numbers ---------- */
@@ -592,11 +595,14 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
       var c = D.picks[k], t = tot[c.season];
       var when = new Date(c.as_of).toLocaleString("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
       var sel = D.picks.length>1 ? '<select id="ccw">'+D.picks.map(function(x,n){return '<option value="'+n+'"'+(n===k?' selected':'')+'>'+x.season+' Week '+x.week+'</option>'}).join("")+'</select>' : '';
-      cc.innerHTML = sel+'<p class="note">Week '+c.week+', '+c.season+'. Rosters as of '+esc(when)+' Central. Later lineup moves are not reflected.'+(t?' Season record: '+t[0]+'\u2013'+t[1]+'.':'')+'</p>'+(c.intro?'<p>'+esc(c.intro)+'</p>':'')+c.games.map(function(g){
+      var art = '<div class="cc-art"><svg viewBox="0 0 220 90" aria-hidden="true"><path d="M70 6v50h56V6M98 56v30" fill="none" stroke="#e8b84a" stroke-width="7" stroke-linecap="round"/><path d="M8 80Q64 6 122 26Q150 36 168 66" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/><g transform="translate(174 72) rotate(35)"><ellipse rx="17" ry="10" fill="#9a5530" stroke="#5f3118" stroke-width="1.5"/><path d="M-7 0h14M-4-3v6M0-3v6M4-3v6" stroke="#fff" stroke-width="1.5"/></g><path d="M133 16l8-9M137 28l13-3M131 7l1-6" stroke="#d9534f" stroke-width="3" stroke-linecap="round"/></svg><span>DOINK!</span></div>';
+      cc.innerHTML = art+sel+'<p class="note">Week '+c.week+', '+c.season+'. Rosters as of '+esc(when)+' Central. Later lineup moves are not reflected.'+(t?' Season record: '+t[0]+'\u2013'+t[1]+'.':'')+'</p>'+(c.intro?'<p class="cc-intro">'+esc(c.intro)+'</p>':'')+'<div class="cc-grid">'+c.games.map(function(g,n){
         var pk = g.teams[0].id===g.pick?g.teams[0]:g.teams[1];
         var res = g.final ? '<p class="cc-res">'+(g.hit==null?'Tie':(g.hit?'\u2705 Called it':'\u274C Missed'))+': '+pts(g.final[0])+' \u2013 '+pts(g.final[1])+'</p>' : '';
-        return '<div class="hm-card"><div class="hm-sub">'+esc(g.label||"")+'</div><h3>'+esc(g.teams[0].name)+' vs '+esc(g.teams[1].name)+'</h3><p>'+esc(g.text)+'</p><p><b>The pick: '+esc(pk.name)+', '+esc(g.score)+'</b></p>'+res+'<details><summary>Full rosters (season average)</summary>'+g.teams.map(side).join("")+'</details></div>';
-      }).join("");
+        var lab = String(g.label||"").split(" \u00B7 ");
+        var em = g.emoji || ["\uD83C\uDFC8\uD83C\uDF89","\uD83E\uDD4A\uD83D\uDD25","\uD83C\uDFAF\uD83C\uDF7F","\uD83E\uDDB5\uD83E\uDD45"][n%4];
+        return '<div class="hm-card cc-t'+(n%4)+'"><div class="cc-em" aria-hidden="true">'+esc(em)+'</div><div class="hm-sub">'+esc(lab.length>1?lab[0]:"")+'</div><h3>'+esc(lab[lab.length-1])+'</h3><p class="cc-vs">'+esc(g.teams[0].name)+' <i>vs</i> '+esc(g.teams[1].name)+'</p><p>'+esc(g.text)+'</p><p class="cc-pick">\uD83D\uDD2E The pick: <b>'+esc(pk.name)+', '+esc(g.score)+'</b></p>'+res+'<details><summary>Full rosters (season average)</summary>'+g.teams.map(side).join("")+'</details></div>';
+      }).join("")+'</div>';
       var w = document.getElementById("ccw"); if(w) w.onchange=function(){draw(+w.value)};
     };
     draw(0);
