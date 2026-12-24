@@ -331,7 +331,9 @@ td.avg{font-weight:600;border-left:1px solid var(--line)}
 .gm:last-child{border-bottom:0}
 .gm .w{font-weight:700}.gm .l{color:var(--muted)}
 .gm .n{text-align:right}.gm .mg{grid-row:1 / span 2;grid-column:2;text-align:right;color:var(--muted);font-size:13px;align-self:center}
-.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 6px}
+.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 6px}
+.fm .card:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:640px){.fm{grid-template-columns:minmax(0,1fr)}}
 .fm .card h3{font:700 20px var(--display);letter-spacing:.03em;text-transform:uppercase;margin:0 0 2px}
 .fm .def{font-size:13px;color:var(--muted);margin:0 0 8px}
 .fm .sb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:16px;margin-bottom:8px}
@@ -1021,13 +1023,13 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
     }).join("")+'</div>'+(r.length>shown?'<button type="button" class="more-btn">Show 40 more</button>':'');
   }
   var names=["Running back","Wide receiver","Quarterback","TE, K, DEF"];
-  el.innerHTML = '<p class="lede">Every auction pick from '+A.first+' to '+A.last+', from the commissioner\u2019s season spreadsheets.</p>'+
+  el.innerHTML = '<p class="lede">Every auction pick from '+A.first+' to '+(A.draft_last||A.last)+'.</p>'+
     '<div class="cards">'+A.supers.map(function(c){return '<div class="card"><h3>'+esc(c.label)+'</h3><div class="big">'+esc(c.big)+'</div><p>'+esc(c.text)+'</p></div>'}).join("")+'</div>'+
     '<h2 class="sec">Where the auction money went</h2><ul>'+A.notes.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul>'+
     '<div class="keys">'+names.map(function(n,i){return '<span><i class="s'+i+'"></i>'+n+'</span>'}).join("")+'</div><div class="spend">'+A.spend.map(function(r){
       return '<div class="row"><span class="num">'+r[0]+'</span><div class="bar">'+[1,2,3,4].map(function(i){return '<span class="s'+(i-1)+'" style="flex:'+r[i]+' 1 0" title="'+r[0]+' '+names[i-1]+': '+r[i]+'%">'+(r[i]>=12?Math.round(r[i])+"%":"")+'</span>'}).join("")+'</div></div>'}).join("")+'</div>'+
     '<h2 class="sec">Search every pick</h2><div class="filters"><label>Player<input type="search" id="dh-q" placeholder="Type a name"></label><label>Manager<select id="dh-who">'+opts(uniq(1),"Everyone")+'</select></label><label>Season<select id="dh-year">'+opts(uniq(0).reverse(),"All seasons")+'</select></label><label>Position<select id="dh-pos">'+opts(["QB","RB","WR","TE","K","DEF"],"All positions")+'</select></label><label>Type<select id="dh-kind"><option value="">All picks</option><option value="a">Auction bids</option><option value="k">Keepers</option></select></label><label>Order<select id="dh-sort"><option value="price">Highest price</option><option value="pts">Most points</option><option value="value">Best points per $</option><option value="new">Newest first</option></select></label></div><div id="dh-list">'+list()+'</div>'+
-    '<p class="note">Points are the player\u2019s full season under Fleaflicker scoring, even if he was later dropped or traded. A dash means no score was found. The cards and chart count auction bids only. Keepers are marked from the spreadsheets since 2020; earlier ones are estimated from the +$10 rule and may be wrong. Scoring rules and season length have changed over the years.</p>';
+    '<p class="note">Points are the player\u2019s full season under Fleaflicker scoring, even if he was later dropped or traded. A dash means no score was found. The cards and chart count auction bids only. '+(A.draft_last?A.draft_last+' points are season to date (some players count only their weeks on a league roster), and its keepers are estimated. ':'')+'Keepers are marked from the spreadsheets since 2020; earlier ones are estimated from the +$10 rule and may be wrong. Scoring rules and season length have changed over the years.</p>';
   function redraw(){ document.getElementById("dh-list").innerHTML = list() }
   el.querySelector(".filters").oninput = el.querySelector(".filters").onchange = function(){
     q=document.getElementById("dh-q").value; who=document.getElementById("dh-who").value; year=document.getElementById("dh-year").value; pos=document.getElementById("dh-pos").value; sort=document.getElementById("dh-sort").value; kind=document.getElementById("dh-kind").value; shown=40; redraw();
