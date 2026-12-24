@@ -983,6 +983,45 @@ def picks_report(picks, games, boxes):
     return sorted(out, key=lambda c: (c["season"], c["week"]), reverse=True)
 
 
+def add_current_draft(arch, draft, league, boxes):
+    """Append this season's draft (data/draft.csv) to the past seasons on the Draft history page."""
+    season = int(league["season"])
+    if not arch or not draft or any(p[0] == season for p in arch["picks"]):
+        return arch
+    import difflib
+    total, weekly = {p["name"]: p["total"] for p in league["players"]}, {}
+    for b in (boxes or {}).values():
+        if b.get("season") == season and "teams" in b:
+            for t in b["teams"].values():
+                for r in t["starters"] + t["bench"]:
+                    weekly.setdefault(r[0], {})[b["week"]] = r[2]
+    known = sorted(set(total) | set(weekly) | {p[2] for p in arch["picks"]})
+    last = {(p[1], p[2]): p[4] for p in arch["picks"] if p[0] == season - 1}
+    rows = []
+    for d in draft:
+        name, pos, price = d["player"].strip(), d["pos"].strip(), int(d["price"])
+        scored = set(total) | set(weekly)
+        if pos in ("DEF", "D/ST"):                             # drafted by city; scores are listed by full team name
+            lookup = next((n for n in sorted(scored) if n.startswith(name + " ")), name)
+        else:
+            if name not in known:                              # tidy spelling slips
+                plain = name[:-4] if name.endswith(" III") else name
+                near = [plain] if plain in scored else difflib.get_close_matches(name, known, 1, 0.88)
+                name = near[0] if near else name
+            lookup = name
+        pts = total.get(lookup)
+        if pts is None and lookup in weekly:
+            pts = sum(weekly[lookup].values())
+        kept = 2 if last.get((d["manager"], name)) == price - 10 else 0
+        rows.append([season, d["manager"], name, "DEF" if pos == "D/ST" else pos, price,
+                     None if pts is None else round(pts, 2), kept])
+    bids = [r for r in rows if not r[6]]
+    spent = sum(r[4] for r in bids) or 1
+    share = [round(100 * sum(r[4] for r in bids if test(r[3])) / spent, 1)
+             for test in (lambda p: p == "RB", lambda p: p == "WR", lambda p: p == "QB", lambda p: p not in ("RB", "WR", "QB"))]
+    return dict(arch, picks=arch["picks"] + rows, spend=arch["spend"] + [[season] + share], draft_last=season)
+
+
 def load_inputs(root=ROOT):
     cfg = json.loads((root / "config.json").read_text())
     league = json.loads((root / "data" / "league.json").read_text())
@@ -1023,7 +1062,7 @@ def main():
     cfg["all_boxes"] = all_boxes
     boxes = {k: v for k, v in all_boxes.items() if k in ids}
     data, history = compute(league, cfg, rules, draft, history, hist, seasons, boxes)
-    data["archive"] = cfg.get("archive")
+    data["archive"] = add_current_draft(cfg.get("archive"), draft, league, all_boxes)
     pp = ROOT / "data" / "picks.json"
     data["picks"] = picks_report(json.loads(pp.read_text()) if pp.exists() else {}, league["games"], all_boxes)
     out = ROOT / "site"
