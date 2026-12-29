@@ -737,11 +737,21 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
 (function(){
   var R = D.recaps||[], el = document.getElementById("p-recap");
   if(!R.length){ el.innerHTML = '<p class="lede">The recap appears after the first week is final.</p>'; return; }
+  function report(week){
+    var c = (D.picks||[]).filter(function(x){return x.week===week && x.season===(D.meta.season||2026)})[0];
+    var v = c && c.review; if(!v) return '';
+    var list = function(a){return '<ul class="hm-list">'+a.map(function(p){return '<li><span>'+esc(p.name)+' <small>'+esc(p.mgr)+'</small><br><small>'+p.pts.toFixed(1)+' vs '+p.avg.toFixed(1)+' average</small></span><b class="num">'+(p.diff>0?'+':'')+p.diff.toFixed(1)+'</b></li>'}).join("")+'</ul>'};
+    return '<h2 class="sec">\uD83E\uDD45 Doink report card: '+v.hits+'\u2013'+v.misses+'</h2><div class="fm">'+v.games.map(function(g){
+        return '<div class="card"><h3>'+esc((g.emoji?g.emoji+' ':'')+g.title)+'</h3><p style="font-weight:700;margin:0 0 4px">'+({hit:'\u2705 Called it',miss:'\u274C Missed',tie:'Tie'})[g.verdict]+'</p><p class="meta num">I said '+esc(g.pick)+' over '+esc(g.other)+', '+esc(g.said)+'<br>Final: '+esc(g.was)+'</p><p class="tx2">'+esc(g.note)+'</p></div>'}).join("")+'</div>'+
+      '<div class="fm"><div class="card"><h3>\uD83D\uDE80 Surprises</h3>'+list(v.up)+'</div><div class="card"><h3>\uD83E\uDEA8 Fell flat</h3>'+list(v.down)+'</div></div>'+
+      '<p class="note">Players are compared with their season average when the picks were made.'+(v.bench?' Best score left on a bench in these games: '+esc(v.bench.name)+' ('+esc(v.bench.mgr)+'), '+v.bench.pts.toFixed(1)+'.':'')+'</p>';
+  }
   function draw(i){
     var r = R[i];
     var h = '<p class="lede">A quick read on each week, written automatically from the final scores. Matchup cards also use each team\u2019s lineup, so they can say when the lead changed hands. They don\u2019t know individual plays.</p>'+
       '<div class="rc-pick"><label for="rc-w">Week<select id="rc-w">'+R.map(function(x,j){return '<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(x.label)+'</option>'}).join("")+'</select></label></div>'+
       '<div class="rc-head">'+esc(r.headline)+'</div><ul class="rc-list">'+r.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join("")+'</ul>';
+    h += report(r.week);
     if(r.featured && r.featured.length){
       h += '<h2 class="sec">Matchups of the week</h2><div class="fm">'+r.featured.map(function(f){
         return '<div class="card"><h3>'+esc(f.title)+'</h3><p class="def">'+esc(f.blurb)+'</p>'+
