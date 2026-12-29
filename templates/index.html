@@ -507,7 +507,7 @@ window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
 /* ---------- derived numbers ---------- */
 var mgrs = D.teams.map(function(t){return t.name});
 var lastIdx = THROUGH-1;
-var lastScores = mgrs.map(function(m){return [m, D.scores[m][lastIdx]]}).sort(function(a,b){return b[1]-a[1]});
+var lastScores = mgrs.map(function(m){return [m, D.scores[m][lastIdx]]}).filter(function(x){return x[1]!=null}).sort(function(a,b){return b[1]-a[1]});
 var txTotal = D.tx.length;
 var posWon = {};
 ["QB","RB","WR","TE","DEF","K"].forEach(function(p){ (posWon[D.pos[p].mgr]=posWon[D.pos[p].mgr]||[]).push(p) });
@@ -767,8 +767,8 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
 /* ---------- SCORES ---------- */
 (function(){
   var rows = mgrs.map(function(m){
-    var s=D.scores[m], avg=s.reduce(function(a,b){return a+b},0)/s.length;
-    return {m:m,s:s,avg:avg,total:s.reduce(function(a,b){return a+b},0)};
+    var s=D.scores[m], p=s.filter(function(v){return v!=null}), total=p.reduce(function(a,b){return a+b},0);
+    return {m:m,s:s,avg:total/(p.length||1),total:total};
   }).sort(function(a,b){return b.avg-a.avg});
   var lo=60, hi=175;
   var h = '<p class="lede">Every manager\u2019s score for every week. Gold boxes mark the weekly high score. Managers are sorted by season average.</p>';
@@ -776,18 +776,19 @@ function highsFor(m){return D.highs.filter(function(h){return h===m}).length}
   rows.forEach(function(r){
     h += '<tr><td>'+esc(r.m)+'</td>';
     r.s.forEach(function(v,i){
+      if(v==null){ h += '<td class="num">\u2013</td>'; return }
       var a = Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*0.6;
       var isHigh = D.highs[i]===r.m;
       h += '<td class="num'+(isHigh?" hi":"")+'" style="background:color-mix(in srgb,var(--accent) '+Math.round(a*100)+'%,transparent)">'+v.toFixed(1)+'</td>';
     });
     h += '<td class="num avg">'+r.avg.toFixed(1)+'</td></tr>';
   });
-  var colAvg = D.weeks.map(function(w,i){return mgrs.reduce(function(a,m){return a+D.scores[m][i]},0)/mgrs.length});
+  var colAvg = D.weeks.map(function(w,i){var p=mgrs.map(function(m){return D.scores[m][i]}).filter(function(v){return v!=null}); return p.reduce(function(a,b){return a+b},0)/(p.length||1)});
   h += '<tr><td>League average</td>'+colAvg.map(function(v){return '<td class="num">'+v.toFixed(1)+'</td>'}).join("")+'<td class="num avg">'+(colAvg.reduce(function(a,b){return a+b},0)/colAvg.length).toFixed(1)+'</td></tr>';
   h += '</tbody></table></div>';
   h += '<div class="legend"><span><i class="sw" style="background:color-mix(in srgb,var(--accent) 10%,transparent)"></i>Low score</span><span><i class="sw" style="background:color-mix(in srgb,var(--accent) 55%,transparent)"></i>High score</span><span><i class="sw" style="outline:2px solid var(--gold);outline-offset:-2px"></i>Week high</span></div>';
 
-  var all=[]; mgrs.forEach(function(m){D.scores[m].forEach(function(v,i){all.push({m:m,w:i+1,v:v})})});
+  var all=[]; mgrs.forEach(function(m){D.scores[m].forEach(function(v,i){if(v!=null) all.push({m:m,w:i+1,v:v})})});
   var top=all.slice().sort(function(a,b){return b.v-a.v}).slice(0,3), low=all.slice().sort(function(a,b){return a.v-b.v}).slice(0,3);
   function list(a){return '<ol class="ranklist" style="grid-template-columns:1fr">'+a.map(function(x,i){return '<li><b>'+(i+1)+'</b><span>'+esc(x.m)+' <small>week '+x.w+'</small></span><b class="num">'+pts(x.v)+'</b></li>'}).join("")+'</ol>'}
   var bw = D.blow.map(function(v,i){return {v:v,w:i+1}}).sort(function(a,b){return b.v-a.v}).slice(0,3);
