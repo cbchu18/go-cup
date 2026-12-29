@@ -978,6 +978,46 @@ def render(data, template_path):
     return html.replace("/*__DATA__*/", blob.replace("</", "<\\/"))
 
 
+def doink_review(col, boxes):
+    """How a week's column did once it is over: each pick graded, plus players far above or below their average."""
+    games, players, bench = [], [], []
+    for g in col["games"]:
+        box = (boxes or {}).get(g["id"])
+        if not box:
+            return None
+        sides = [(t, box["teams"].get(str(t["id"]))) for t in g["teams"]]
+        if not all(b and b["total"] for _, b in sides):
+            return None
+        for t, b in sides:
+            avg = {(r[0], r[1]): r[2] for part in ("starters", "bench", "ir") for r in t[part] if r[2] is not None}
+            for r in b["starters"]:
+                hurt = len(r) > 4 and r[4] and not r[2]              # did not play: not a flop
+                if (r[0], r[1]) in avg and not hurt:
+                    players.append(dict(name=r[0], pos=r[1], mgr=t["name"], pts=r[2], avg=avg[(r[0], r[1])],
+                                        diff=round(r[2] - avg[(r[0], r[1])], 1)))
+            bench += [dict(name=r[0], mgr=t["name"], pts=r[2]) for r in b["bench"]]
+        (pt, pb), (ot, ob) = sorted(sides, key=lambda s: s[0]["id"] != g["pick"])
+        mine, theirs = (float(x) for x in g["score"].split("-"))
+        got, other = pb["total"], ob["total"]
+        said, was = mine - theirs, got - other
+        if was > 0:
+            verdict = "hit"
+            note = ("Right winner, and close on the margin." if abs(was - said) <= 8 else
+                    "Right winner. I said by %.0f, and it was by %.0f." % (said, was))
+        else:
+            verdict = "miss" if was < 0 else "tie"
+            worst = max(((pt["name"], got - mine), (ot["name"], other - theirs)), key=lambda x: abs(x[1]))
+            note = "Doinked. %s won by %.0f, and %s finished %.0f %s my number." % (
+                ot["name"], -was, worst[0], abs(worst[1]), "above" if worst[1] > 0 else "below")
+        games.append(dict(title=(g.get("label") or "").split(" \u00b7 ")[-1], emoji=g.get("emoji", ""), pick=pt["name"],
+                          other=ot["name"], said=g["score"], was="%.2f-%.2f" % (got, other), verdict=verdict, note=note))
+    players.sort(key=lambda p: -p["diff"])
+    return dict(games=games, hits=sum(g["verdict"] == "hit" for g in games),
+                misses=sum(g["verdict"] == "miss" for g in games),
+                up=[p for p in players[:4] if p["diff"] > 0], down=[p for p in players[::-1][:4] if p["diff"] < 0],
+                bench=max(bench, key=lambda p: p["pts"]) if bench else None)
+
+
 def picks_report(picks, games, boxes):
     """The weekly Coffin Corner column, newest first, each pick marked right or wrong once the game is final."""
     finals = {g["id"]: {str(g["home"]): g["home_score"], str(g["away"]): g["away_score"]} for g in games if g.get("final")}
@@ -996,7 +1036,8 @@ def picks_report(picks, games, boxes):
                 item["final"] = [a, b]
                 item["hit"] = None if a == b else (g["teams"][0 if a > b else 1]["id"] == g["pick"])
             rows.append(item)
-        out.append(dict(season=season, week=week, as_of=col["as_of"], intro=col.get("intro", ""), games=rows))
+        out.append(dict(season=season, week=week, as_of=col["as_of"], intro=col.get("intro", ""), games=rows,
+                        review=doink_review(col, boxes)))
     return sorted(out, key=lambda c: (c["season"], c["week"]), reverse=True)
 
 
