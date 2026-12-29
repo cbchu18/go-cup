@@ -77,7 +77,16 @@ def power_table(k, weeks, by_week, names, reg):
     return out
 
 
-def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay, state=None, hall_ctx=None, box_for=None):
+def idle_scores(boxes, season, names):
+    """{week: {manager: points}} for teams that had no matchup that week."""
+    out = {}
+    for key, row in (boxes or {}).items():
+        if key.startswith("idle-%d-" % int(season)):
+            out[int(key.rsplit("-", 1)[1])] = {names[int(t)]: v for t, v in row.items() if int(t) in names}
+    return out
+
+
+def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay, state=None, hall_ctx=None, box_for=None, idle=None):
     games = by_week[w]
     sc = {}
     rows = []
@@ -87,6 +96,8 @@ def recap_for(w, by_week, names, cfg, power_now, power_prev, weekly_high_pay, st
         win, lose = (h, a) if g["home_score"] >= g["away_score"] else (a, h)
         rows.append(dict(home=h, away=a, hs=g["home_score"], as_=g["away_score"],
                          winner=win, loser=lose, ws=sc[win], ls=sc[lose], margin=round(abs(g["home_score"] - g["away_score"]), 2)))
+    for m, v in (idle or {}).items():
+        sc.setdefault(m, v)
     playoff = w > cfg["regular_season_weeks"]
     top = max(sc, key=lambda m: sc[m]); bot = min(sc, key=lambda m: sc[m])
     blow = max(rows, key=lambda r: r["margin"]); close = min(rows, key=lambda r: r["margin"])
@@ -552,6 +563,9 @@ def charts_data(league, cfg, names, boxes):
     for g in finals:
         score[names[g["home"]]][g["week"]] = g["home_score"]
         score[names[g["away"]]][g["week"]] = g["away_score"]
+    for week, row in idle_scores(cfg.get("all_boxes", boxes), league["season"], names).items():
+        for m, v in row.items():
+            score[m].setdefault(week, v)
     cum = {m: [0.0, 0, 0.0, 0] for m in mgrs}       # wins, losses, points, ties
     rank, rec = {m: [] for m in mgrs}, {m: [] for m in mgrs}
     for w in [x for x in weeks if x <= reg]:
@@ -734,6 +748,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         by_week.setdefault(g["week"], []).append(g)
     weeks = [w for w in sorted(by_week) if by_week[w] and all(g["final"] for g in by_week[w])]
     scores = {m: [] for m in names.values()}
+    idle = idle_scores(cfg.get("all_boxes", boxes), league["season"], names)
     highs, blow = [], []
     low = None        # (score, manager) over the regular season
     blowout = None    # (margin, winner, loser) over the whole season
@@ -748,8 +763,10 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
             win, lose = (h, a) if g["home_score"] > g["away_score"] else (a, h)
             if blowout is None or margin > blowout[0]:      # any week, playoffs and consolation included
                 blowout = (margin, win, lose)
+        for m, v in idle.get(w, {}).items():
+            wk_scores.setdefault(m, v)
         for m in scores:
-            scores[m].append(wk_scores.get(m, 0.0))
+            scores[m].append(wk_scores.get(m))
         highs.append(max(wk_scores, key=lambda m: wk_scores[m]))
         blow.append(round(wk_margin, 2))
         if w <= cfg["regular_season_weeks"]:
@@ -888,7 +905,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
         for t in teams_out:
             if t["po"] in ("alive", "final", "third") or (not t["po"] and t["rank"] <= cfg["playoff_teams"]):
                 i = [j for j, w in enumerate(weeks) if w > reg]
-                pts_po = [scores[t["name"]][j] for j in i]
+                pts_po = [scores[t["name"]][j] for j in i if scores[t["name"]][j] is not None]
                 avg = sum(pts_po) / len(pts_po) if pts_po else None
                 form = pnow[t["name"]]["form"]
                 po_power.append(dict(name=t["name"], seed=t["rank"], form=form, avg=round(avg, 2) if avg is not None else None,
@@ -924,7 +941,7 @@ def compute(league, cfg, rules, draft_rows, history, hist=None, seasons=None, bo
     for i, w in enumerate(weeks):
         pn = power_table(i + 1, weeks, by_week, names, reg)
         pp = power_table(i, weeks, by_week, names, reg) if i else None
-        recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"], state[w], hall_ctx, box_for))
+        recaps.append(recap_for(w, by_week, names, cfg, pn, pp, pay["weekly_high"], state[w], hall_ctx, box_for, idle.get(w)))
     recaps.reverse()
 
 

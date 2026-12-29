@@ -111,6 +111,47 @@ def fetch_boxscores(cfg, games, cache, fetch=get):
     return cache, notes
 
 
+def starter_total(raw):
+    """Points scored by the starting lineup in a FetchRoster response. None if it has no starters."""
+    slots = [s for g in raw.get("groups", []) if g.get("group") == "START" for s in g.get("slots", [])]
+    players = [s["leaguePlayer"] for s in slots if (s.get("leaguePlayer") or {}).get("proPlayer")]
+    return round(sum(normalize._pts(p)[0] for p in players), 2) if players else None
+
+
+def fetch_idle(cfg, league, cache, fetch=get):
+    """Weekly scores for teams with no matchup (late playoff weeks). Their lineups still count for the weekly high."""
+    base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
+    season = int(league["season"])
+    everyone = [r["team_id"] for r in league["standings"]]
+    saved, notes = 0, []
+    weeks = {}
+    for g in league["games"]:
+        weeks.setdefault(g["week"], []).append(g)
+    for week, games in sorted(weeks.items()):
+        if not all(g.get("final") for g in games):
+            continue
+        playing = {g[side] for g in games for side in ("home", "away")}
+        idle = [t for t in everyone if t not in playing]
+        if not idle:
+            continue
+
+        def lineup(team):
+            return starter_total(fetch("FetchRoster", season=season, team_id=team, scoring_period=week, **base))
+        # check the method against a team whose official score is known before trusting it
+        test = games[0]
+        got = lineup(test["home"])
+        if got is None or abs(got - test["home_score"]) > 1:
+            notes.append("week %d idle scores not saved: lineup adds to %s, official score is %s" % (week, got, test["home_score"]))
+            continue
+        row = cache.setdefault("idle-%d-%d" % (season, week), {})
+        for team in idle:
+            total = lineup(team)
+            if total is not None:
+                row[str(team)] = total
+                saved += 1
+    return saved, notes
+
+
 def fetch_preview(cfg, league, cache, fetch=get):
     """Snapshot both rosters for the coming week's games. Only taken while nobody has scored yet."""
     base = dict(sport=cfg["sport"], league_id=cfg["league_id"])
@@ -176,6 +217,13 @@ def main():
         print("Waiver claims with bids: %d" % len(claims))
     except Exception as e:
         print("waiver bids skipped: %s" % str(e)[:80])
+    try:
+        saved, idle_notes = fetch_idle(cfg, league, cache)
+        print("Scores for teams without a matchup: %d" % saved)
+        for note in idle_notes:
+            print(note)
+    except Exception as e:
+        print("idle team scores skipped: %s" % str(e)[:80])
     try:
         print("Roster snapshot: %d games" % fetch_preview(cfg, league, cache))
     except Exception as e:
